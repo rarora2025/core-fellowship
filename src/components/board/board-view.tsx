@@ -10,6 +10,7 @@ import { easeOutSoft } from "@/components/motion/easing";
 import { portalCard } from "@/components/portal/ui";
 import { environmentPairs } from "@/content/profile";
 import { dayParts, formatDay, formatRange, formatShortDay, formatTime, placeOf } from "@/lib/interviews";
+import { rankedParadigms } from "@/lib/profile";
 import type { Applicant } from "@/lib/server/board";
 import { cn } from "@/lib/utils";
 
@@ -41,7 +42,7 @@ const GROUPS = {
   year: "Grad year",
   location: "Where",
   workAuth: "Work authorization",
-  builder: "Archetype",
+  builder: "Paradigm",
   size: "Company size",
 } as const;
 type GroupKey = keyof typeof GROUPS;
@@ -257,8 +258,8 @@ function Person({ a, onClose }: { a: Applicant; onClose: () => void }) {
         <div className="grid gap-7 px-6 py-7 sm:px-8">
           <Section title="What they're good at">
             <Row
-              label="Archetype"
-              values={p.grid ? [...p.builderTypes, `${p.grid.technical}% technical · ${p.grid.creative}% creative`] : p.builderTypes}
+              label="Paradigm"
+              values={p.diamond ? rankedParadigms(p.diamond.x, p.diamond.y).map((r) => `${r.name} ${r.share}%`) : p.builderTypes}
             />
             <Row label="Fluent in" values={p.skills} />
           </Section>

@@ -3,9 +3,10 @@
  * (client) and the API route (server).
  */
 import {
-  archetypeBlend,
-  archetypes,
-  type Archetype,
+  paradigmBlend,
+  paradigms,
+  paradigmNames,
+  type Paradigm,
   builderTypeOptions,
   companySizeOptions,
   environmentPairs,
@@ -25,10 +26,10 @@ export type StudentProfile = {
   companySize: string[];
   roles: string[];
   interests: string[];
-  /** The archetype name from the grid (older profiles: Technical/Creative/Artist). */
+  /** Their strongest paradigm from the diamond (older profiles: Technical/Creative/Artist). */
   builderTypes: string[];
-  /** Where they put the dot, 0–100 on each axis. */
-  grid?: { technical: number; creative: number };
+  /** Where they put the dot in the diamond: x (Social -100 → Technical 100), y (Operational -100 → Creative 100). */
+  diamond?: { x: number; y: number };
   skills: string[];
   fascinations: string[];
   environment: Partial<Record<EnvironmentKey, EnvironmentChoice>>;
@@ -84,42 +85,67 @@ export function sanitizeProfile(input: unknown): StudentProfile {
     roles: strings(p.roles, profileLimits.roles),
     interests: strings(p.interests, profileLimits.interests),
     builderTypes: strings(p.builderTypes, 3).filter((b) => builderTypeOptions.includes(b)),
-    ...gridOf(p.grid),
+    ...diamondOf(p.diamond),
     skills: strings(p.skills, profileLimits.skills),
     fascinations: strings(p.fascinations, profileLimits.fascinations, 30),
     environment,
   };
 }
 
-function gridOf(v: unknown): Pick<StudentProfile, "grid"> {
+function diamondOf(v: unknown): Pick<StudentProfile, "diamond"> {
   if (!v || typeof v !== "object") return {};
-  const g = v as Record<string, unknown>;
-  const n = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? Math.round(Math.min(100, Math.max(0, x))) : null);
-  const technical = n(g.technical), creative = n(g.creative);
-  return technical === null || creative === null ? {} : { grid: { technical, creative } };
+  const d = v as Record<string, unknown>;
+  if (typeof d.x !== "number" || typeof d.y !== "number" || !Number.isFinite(d.x) || !Number.isFinite(d.y)) return {};
+  return { diamond: clampToDiamond(d.x, d.y) };
 }
 
-/** The archetype for a spot on the grid. */
-export function archetypeAt(technical: number, creative: number): Archetype {
-  if (technical >= 50) return creative >= 50 ? "Maker" : "Engineer";
-  return creative >= 50 ? "Storyteller" : "Operator";
+/** Keep a point inside the diamond (|x| + |y| ≤ 100), rounded. */
+export function clampToDiamond(x: number, y: number) {
+  const r = Math.abs(x) + Math.abs(y);
+  const k = r > 100 ? 100 / r : 1;
+  return { x: Math.round(x * k), y: Math.round(y * k) };
 }
 
 /**
- * Skills to offer on the next question. The person's own archetype
- * first; near a dividing line, the neighbour's too. With no spot
- * placed (or an old profile), every archetype's skills.
+ * The mix of the four paradigms for a spot in the diamond, in whole
+ * percentages that add up to 100. Each point gets the distance pushed
+ * toward it; whatever is left (near the middle) is shared equally.
+ */
+export function paradigmMix(x: number, y: number): Record<Paradigm, number> {
+  const rest = Math.max(0, 100 - Math.abs(x) - Math.abs(y)) / 4;
+  const raw: Record<Paradigm, number> = {
+    Creative: Math.max(0, y) + rest,
+    Technical: Math.max(0, x) + rest,
+    Operational: Math.max(0, -y) + rest,
+    Social: Math.max(0, -x) + rest,
+  };
+  // Round so the four still add up to exactly 100.
+  const out = Object.fromEntries(paradigmNames.map((n) => [n, Math.floor(raw[n])])) as Record<Paradigm, number>;
+  let left = 100 - paradigmNames.reduce((t, n) => t + out[n], 0);
+  for (const n of [...paradigmNames].sort((a, b) => (raw[b] % 1) - (raw[a] % 1))) {
+    if (left-- <= 0) break;
+    out[n] += 1;
+  }
+  return out;
+}
+
+/** Paradigms from strongest to weakest. */
+export function rankedParadigms(x: number, y: number) {
+  const mix = paradigmMix(x, y);
+  return [...paradigmNames].sort((a, b) => mix[b] - mix[a]).map((name) => ({ name, share: mix[name] }));
+}
+
+/**
+ * Skills to offer on the next question: their strongest paradigm's,
+ * plus any other paradigm with a big enough share. With no spot
+ * placed (or an old profile), every paradigm's skills.
  */
 export function skillsFor(p: StudentProfile): string[] {
-  const all = Object.values(archetypes).flatMap((a) => a.skills);
-  if (!p.grid) return [...new Set(all)];
-  const { technical: t, creative: c } = p.grid;
-  const near = (v: number) => Math.abs(v - 50) < archetypeBlend;
-  const picks = new Set([archetypeAt(t, c)]);
-  if (near(t)) picks.add(archetypeAt(100 - t, c));
-  if (near(c)) picks.add(archetypeAt(t, 100 - c));
-  if (near(t) && near(c)) picks.add(archetypeAt(100 - t, 100 - c));
-  return [...new Set([...picks].flatMap((a) => archetypes[a].skills))];
+  const all = paradigmNames.flatMap((n) => paradigms[n].skills);
+  if (!p.diamond) return [...new Set(all)];
+  const ranked = rankedParadigms(p.diamond.x, p.diamond.y);
+  const picks = ranked.filter((r, i) => i === 0 || r.share >= paradigmBlend).map((r) => r.name);
+  return [...new Set(picks.flatMap((n) => paradigms[n].skills))];
 }
 
 export function checkProfileField(field: ProfileField, p: StudentProfile): string | undefined {

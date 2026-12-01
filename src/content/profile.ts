@@ -19,7 +19,7 @@ export type ProfileQuestion = { field: string; title: string; hint?: string; eye
 export const profileQuestions: readonly ProfileQuestion[] = [
   { field: "location", title: "Where could you work this summer?", hint: "Pick all that apply." },
   { field: "workAuth", title: "Can you work in the US without sponsorship?" },
-  { field: "builderTypes", eyebrow: "What you're good at", title: "Where do you sit?", hint: "Drag the dot to where you'd put yourself." },
+  { field: "builderTypes", eyebrow: "What you're good at", title: "Where do you sit?", hint: "Drag the dot toward what sounds most like you." },
   { field: "skills", eyebrow: "What you're good at", title: "What are you fluent in?", hint: "Picked for where you placed yourself. Add your own if it's missing." },
   { field: "roles", eyebrow: "What you're into", title: "What kind of work do you want?", hint: "Up to three." },
   { field: "interests", eyebrow: "What you're into", title: "Which spaces pull you in?", hint: "Up to three, or open to anything." },
@@ -56,43 +56,44 @@ export const profileInterestOptions = interestOptions;
 export const profileSkillOptions = skillSuggestions;
 
 /**
- * The archetype grid: Technical runs left to right, Creative bottom to
- * top. Where someone drops the dot picks their archetype (one per
- * corner) and which skills the next question offers.
- * TODO(CORE): rename archetypes or edit their skills here.
+ * The paradigm diamond. Four points: Creative (top), Technical (right),
+ * Operational (bottom), Social (left). Where someone drops the dot
+ * gives a mix of the four; the strongest one is their paradigm and
+ * decides which skills the next question offers.
+ * TODO(CORE): rename paradigms or edit their skills here.
  */
-export const archetypes = {
-  Maker: {
-    corner: "top-right",
-    line: "Builds things people love using",
-    skills: ["Figma", "React", "Prototyping", "Product design", "UX research", "No-code tools", "3D / CAD", "Creative coding"],
-  },
-  Engineer: {
-    corner: "bottom-right",
-    line: "Turns problems into systems and data into answers",
-    skills: ["Python", "SQL", "TypeScript", "Data analysis", "Machine learning", "Backend", "Statistics", "Excel modeling"],
-  },
-  Storyteller: {
-    corner: "top-left",
+export const paradigms = {
+  Creative: {
+    point: "top",
     line: "Makes people care, through words, visuals and brand",
-    skills: ["Copywriting", "Social media", "Video editing", "Graphic design", "Branding", "Photography", "Canva / Adobe", "Public speaking"],
+    skills: ["Copywriting", "Graphic design", "Video editing", "Branding", "Figma", "Photography", "Content strategy", "Canva / Adobe"],
   },
-  Operator: {
-    corner: "bottom-left",
-    line: "Gets things done with people: sales, ops, partnerships",
-    skills: ["Sales", "Partnerships", "Project management", "Operations", "Recruiting", "Event planning", "Customer success", "Financial modeling"],
+  Technical: {
+    point: "right",
+    line: "Turns problems into systems and data into answers",
+    skills: ["Python", "SQL", "TypeScript", "React", "Data analysis", "Machine learning", "Backend", "Statistics"],
+  },
+  Operational: {
+    point: "bottom",
+    line: "Makes things run: plans, processes, numbers",
+    skills: ["Project management", "Operations", "Financial modeling", "Excel", "Process design", "Event planning", "Research", "Notion / Airtable"],
+  },
+  Social: {
+    point: "left",
+    line: "Moves people: sales, partnerships, community",
+    skills: ["Sales", "Partnerships", "Public speaking", "Community building", "Networking", "Recruiting", "Customer success", "Negotiation"],
   },
 } as const;
 
-export type Archetype = keyof typeof archetypes;
-export const archetypeNames = Object.keys(archetypes) as Archetype[];
+export type Paradigm = keyof typeof paradigms;
+export const paradigmNames = Object.keys(paradigms) as Paradigm[];
 
-/** Old answers from before the grid, still accepted when reading stored profiles. */
-export const legacyBuilderTypes = ["Technical", "Creative", "Artist"];
-export const builderTypeOptions = [...archetypeNames, ...legacyBuilderTypes];
+/** Old answers from before the diamond, still accepted when reading stored profiles. */
+export const legacyBuilderTypes = ["Technical", "Creative", "Artist", "Maker", "Engineer", "Storyteller", "Operator"];
+export const builderTypeOptions = [...new Set([...paradigmNames, ...legacyBuilderTypes])];
 
-/** Within this distance of a dividing line, the neighbouring archetype's skills are offered too. */
-export const archetypeBlend = 14;
+/** A second paradigm whose share is at least this much also adds its skills. */
+export const paradigmBlend = 25;
 
 export const fascinationOptions = [
   "Football",

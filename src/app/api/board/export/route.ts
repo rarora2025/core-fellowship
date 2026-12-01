@@ -1,5 +1,6 @@
 import { environmentPairs } from "@/content/profile";
 import { formatSlot, placeOf } from "@/lib/interviews";
+import { paradigmMix } from "@/lib/profile";
 import { loadApplicants, onBoard } from "@/lib/server/board";
 
 export const runtime = "nodejs";
@@ -12,13 +13,16 @@ export async function GET() {
   if (!(await onBoard())) return new Response("Sign in to the board first.", { status: 401 });
   const people = await loadApplicants();
   const header = [
-    "Name", "Email", "Grad year", "Major", "Where", "Work authorization", "Archetype", "Technical (0-100)", "Creative (0-100)", "Fluent in",
+    "Name", "Email", "Grad year", "Major", "Where", "Work authorization", "Paradigm", "Creative %", "Technical %", "Operational %", "Social %", "Fluent in",
     "Wants to do", "Spaces", "Into outside class", "How they like to work", "Company size", "LinkedIn", "Work link",
     "Interview", "Where", "Applied",
   ];
   const rows = people.map((p) => [
     p.name, p.email, p.gradYear, p.major, p.profile.location.join("; "), p.profile.workAuth.join(""),
-    p.profile.builderTypes.join("; "), String(p.profile.grid?.technical ?? ""), String(p.profile.grid?.creative ?? ""),
+    p.profile.builderTypes.join("; "),
+    ...(["Creative", "Technical", "Operational", "Social"] as const).map((n) =>
+      p.profile.diamond ? String(paradigmMix(p.profile.diamond.x, p.profile.diamond.y)[n]) : ""
+    ),
     p.profile.skills.join("; "), p.profile.roles.join("; "), p.profile.interests.join("; "),
     p.profile.fascinations.join("; "),
     environmentPairs

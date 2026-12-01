@@ -4,7 +4,7 @@ import * as React from "react";
 
 import { ChipGroup } from "@/components/apply/chip-group";
 import { IconTiles, interestIcons, roleIcons } from "@/components/apply/icon-tiles";
-import { ArchetypeGrid } from "@/components/portal/archetype-grid";
+import { ParadigmDiamond } from "@/components/portal/paradigm-diamond";
 import { EnvironmentPicker } from "@/components/portal/environment-picker";
 import {
   companySizeOptions,
@@ -98,12 +98,12 @@ export function ProfileInput({
       );
     case "builderTypes":
       return (
-        <ArchetypeGrid
-          value={data.grid}
+        <ParadigmDiamond
+          value={data.diamond}
           describedBy={describedBy}
-          onChange={(spot, archetype) => {
-            set("grid", spot);
-            set("builderTypes", [archetype]);
+          onChange={(spot, strongest) => {
+            set("diamond", spot);
+            set("builderTypes", [strongest]);
           }}
         />
       );
