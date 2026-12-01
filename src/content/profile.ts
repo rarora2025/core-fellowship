@@ -19,8 +19,8 @@ export type ProfileQuestion = { field: string; title: string; hint?: string; eye
 export const profileQuestions: readonly ProfileQuestion[] = [
   { field: "location", title: "Where could you work this summer?", hint: "Pick all that apply." },
   { field: "workAuth", title: "Can you work in the US without sponsorship?" },
-  { field: "builderTypes", eyebrow: "What you're good at", title: "How would you describe yourself?", hint: "Pick any that fit." },
-  { field: "skills", eyebrow: "What you're good at", title: "What are you fluent in?", hint: "Tools, languages, software. Add your own if it's missing." },
+  { field: "builderTypes", eyebrow: "What you're good at", title: "Where do you sit?", hint: "Drag the dot to where you'd put yourself." },
+  { field: "skills", eyebrow: "What you're good at", title: "What are you fluent in?", hint: "Picked for where you placed yourself. Add your own if it's missing." },
   { field: "roles", eyebrow: "What you're into", title: "What kind of work do you want?", hint: "Up to three." },
   { field: "interests", eyebrow: "What you're into", title: "Which spaces pull you in?", hint: "Up to three, or open to anything." },
   { field: "fascinations", eyebrow: "What you're into", title: "What are you into outside class?", hint: "Just tags." },
@@ -55,12 +55,44 @@ export const profileRoleOptions = roleOptions;
 export const profileInterestOptions = interestOptions;
 export const profileSkillOptions = skillSuggestions;
 
-export const builderTypeOptions = ["Technical", "Creative", "Artist"];
-export const builderTypeHints: Record<string, string> = {
-  Technical: "You write code or work with data",
-  Creative: "Writing, content, brand, storytelling",
-  Artist: "Visual art, music, film, design",
-};
+/**
+ * The archetype grid: Technical runs left to right, Creative bottom to
+ * top. Where someone drops the dot picks their archetype (one per
+ * corner) and which skills the next question offers.
+ * TODO(CORE): rename archetypes or edit their skills here.
+ */
+export const archetypes = {
+  Maker: {
+    corner: "top-right",
+    line: "Builds things people love using",
+    skills: ["Figma", "React", "Prototyping", "Product design", "UX research", "No-code tools", "3D / CAD", "Creative coding"],
+  },
+  Engineer: {
+    corner: "bottom-right",
+    line: "Turns problems into systems and data into answers",
+    skills: ["Python", "SQL", "TypeScript", "Data analysis", "Machine learning", "Backend", "Statistics", "Excel modeling"],
+  },
+  Storyteller: {
+    corner: "top-left",
+    line: "Makes people care, through words, visuals and brand",
+    skills: ["Copywriting", "Social media", "Video editing", "Graphic design", "Branding", "Photography", "Canva / Adobe", "Public speaking"],
+  },
+  Operator: {
+    corner: "bottom-left",
+    line: "Gets things done with people: sales, ops, partnerships",
+    skills: ["Sales", "Partnerships", "Project management", "Operations", "Recruiting", "Event planning", "Customer success", "Financial modeling"],
+  },
+} as const;
+
+export type Archetype = keyof typeof archetypes;
+export const archetypeNames = Object.keys(archetypes) as Archetype[];
+
+/** Old answers from before the grid, still accepted when reading stored profiles. */
+export const legacyBuilderTypes = ["Technical", "Creative", "Artist"];
+export const builderTypeOptions = [...archetypeNames, ...legacyBuilderTypes];
+
+/** Within this distance of a dividing line, the neighbouring archetype's skills are offered too. */
+export const archetypeBlend = 14;
 
 export const fascinationOptions = [
   "Football",

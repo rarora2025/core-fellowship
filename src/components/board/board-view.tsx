@@ -41,7 +41,7 @@ const GROUPS = {
   year: "Grad year",
   location: "Where",
   workAuth: "Work authorization",
-  builder: "Technical / creative / artist",
+  builder: "Archetype",
   size: "Company size",
 } as const;
 type GroupKey = keyof typeof GROUPS;
@@ -256,7 +256,10 @@ function Person({ a, onClose }: { a: Applicant; onClose: () => void }) {
 
         <div className="grid gap-7 px-6 py-7 sm:px-8">
           <Section title="What they're good at">
-            <Row label="Describes self" values={p.builderTypes} />
+            <Row
+              label="Archetype"
+              values={p.grid ? [...p.builderTypes, `${p.grid.technical}% technical · ${p.grid.creative}% creative`] : p.builderTypes}
+            />
             <Row label="Fluent in" values={p.skills} />
           </Section>
           <Section title="What they're into">

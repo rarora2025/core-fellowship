@@ -3,6 +3,9 @@
  * (client) and the API route (server).
  */
 import {
+  archetypeBlend,
+  archetypes,
+  type Archetype,
   builderTypeOptions,
   companySizeOptions,
   environmentPairs,
@@ -22,7 +25,10 @@ export type StudentProfile = {
   companySize: string[];
   roles: string[];
   interests: string[];
+  /** The archetype name from the grid (older profiles: Technical/Creative/Artist). */
   builderTypes: string[];
+  /** Where they put the dot, 0–100 on each axis. */
+  grid?: { technical: number; creative: number };
   skills: string[];
   fascinations: string[];
   environment: Partial<Record<EnvironmentKey, EnvironmentChoice>>;
@@ -78,10 +84,42 @@ export function sanitizeProfile(input: unknown): StudentProfile {
     roles: strings(p.roles, profileLimits.roles),
     interests: strings(p.interests, profileLimits.interests),
     builderTypes: strings(p.builderTypes, 3).filter((b) => builderTypeOptions.includes(b)),
+    ...gridOf(p.grid),
     skills: strings(p.skills, profileLimits.skills),
     fascinations: strings(p.fascinations, profileLimits.fascinations, 30),
     environment,
   };
+}
+
+function gridOf(v: unknown): Pick<StudentProfile, "grid"> {
+  if (!v || typeof v !== "object") return {};
+  const g = v as Record<string, unknown>;
+  const n = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? Math.round(Math.min(100, Math.max(0, x))) : null);
+  const technical = n(g.technical), creative = n(g.creative);
+  return technical === null || creative === null ? {} : { grid: { technical, creative } };
+}
+
+/** The archetype for a spot on the grid. */
+export function archetypeAt(technical: number, creative: number): Archetype {
+  if (technical >= 50) return creative >= 50 ? "Maker" : "Engineer";
+  return creative >= 50 ? "Storyteller" : "Operator";
+}
+
+/**
+ * Skills to offer on the next question. The person's own archetype
+ * first; near a dividing line, the neighbour's too. With no spot
+ * placed (or an old profile), every archetype's skills.
+ */
+export function skillsFor(p: StudentProfile): string[] {
+  const all = Object.values(archetypes).flatMap((a) => a.skills);
+  if (!p.grid) return [...new Set(all)];
+  const { technical: t, creative: c } = p.grid;
+  const near = (v: number) => Math.abs(v - 50) < archetypeBlend;
+  const picks = new Set([archetypeAt(t, c)]);
+  if (near(t)) picks.add(archetypeAt(100 - t, c));
+  if (near(c)) picks.add(archetypeAt(t, 100 - c));
+  if (near(t) && near(c)) picks.add(archetypeAt(100 - t, 100 - c));
+  return [...new Set([...picks].flatMap((a) => archetypes[a].skills))];
 }
 
 export function checkProfileField(field: ProfileField, p: StudentProfile): string | undefined {

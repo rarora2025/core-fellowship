@@ -12,13 +12,14 @@ export async function GET() {
   if (!(await onBoard())) return new Response("Sign in to the board first.", { status: 401 });
   const people = await loadApplicants();
   const header = [
-    "Name", "Email", "Grad year", "Major", "Where", "Work authorization", "Describes self as", "Fluent in",
+    "Name", "Email", "Grad year", "Major", "Where", "Work authorization", "Archetype", "Technical (0-100)", "Creative (0-100)", "Fluent in",
     "Wants to do", "Spaces", "Into outside class", "How they like to work", "Company size", "LinkedIn", "Work link",
     "Interview", "Where", "Applied",
   ];
   const rows = people.map((p) => [
     p.name, p.email, p.gradYear, p.major, p.profile.location.join("; "), p.profile.workAuth.join(""),
-    p.profile.builderTypes.join("; "), p.profile.skills.join("; "), p.profile.roles.join("; "), p.profile.interests.join("; "),
+    p.profile.builderTypes.join("; "), String(p.profile.grid?.technical ?? ""), String(p.profile.grid?.creative ?? ""),
+    p.profile.skills.join("; "), p.profile.roles.join("; "), p.profile.interests.join("; "),
     p.profile.fascinations.join("; "),
     environmentPairs
       .map(({ key, left, right }) => {

@@ -1,27 +1,23 @@
 "use client";
 
 import * as React from "react";
-import { Code2, Palette, PenLine } from "lucide-react";
 
 import { ChipGroup } from "@/components/apply/chip-group";
 import { IconTiles, interestIcons, roleIcons } from "@/components/apply/icon-tiles";
+import { ArchetypeGrid } from "@/components/portal/archetype-grid";
 import { EnvironmentPicker } from "@/components/portal/environment-picker";
 import {
-  builderTypeHints,
-  builderTypeOptions,
   companySizeOptions,
   fascinationOptions,
   locationOptions,
   profileInterestOptions,
   profileLimits,
   profileRoleOptions,
-  profileSkillOptions,
   workAuthOptions,
 } from "@/content/profile";
-import type { ProfileField, StudentProfile } from "@/lib/profile";
+import { skillsFor, type ProfileField, type StudentProfile } from "@/lib/profile";
 
 const INPUT_ID = "answer";
-const builderIcons = { Technical: Code2, Creative: PenLine, Artist: Palette };
 
 /** Caps a multi-select at `max`, with a message when someone tries to go over. */
 function capped(max: number, onOver: (msg: string) => void, set: (v: string[]) => void) {
@@ -102,32 +98,20 @@ export function ProfileInput({
       );
     case "builderTypes":
       return (
-        <>
-          <IconTiles
-            options={builderTypeOptions}
-            icons={builderIcons}
-            value={data.builderTypes}
-            describedBy={describedBy}
-            onChange={(v) => set("builderTypes", v)}
-          />
-          <dl className="mt-3 grid gap-1 px-1 text-[13px] text-muted-foreground sm:grid-cols-3 sm:gap-2">
-            {builderTypeOptions.map((b) => (
-              <div key={b}>
-                <dt className="sr-only">{b}</dt>
-                <dd>
-                  <span className="font-medium text-foreground sm:hidden">{b}: </span>
-                  {builderTypeHints[b]}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </>
+        <ArchetypeGrid
+          value={data.grid}
+          describedBy={describedBy}
+          onChange={(spot, archetype) => {
+            set("grid", spot);
+            set("builderTypes", [archetype]);
+          }}
+        />
       );
     case "skills":
       return (
         <ChipGroup
           {...chips}
-          options={profileSkillOptions}
+          options={skillsFor(data)}
           value={data.skills}
           onChange={capped(profileLimits.skills, onError, (v) => set("skills", v))}
           allowCustom
