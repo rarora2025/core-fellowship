@@ -25,7 +25,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "Invalid application data." }, { status: 400 });
   }
 
-  const profile = sanitizeProfile(parsed.profile);
+  // The diamond is worked out here from place and skills, never taken from
+  // the browser, and saved a second time as "the application diamond".
+  const sanitized = sanitizeProfile(parsed.profile);
+  const profile = { ...sanitized, firstDiamond: sanitized.diamond };
   const application: StudentApplication = { ...emptyStudentApplication, ...parsed, profile };
   const errors: Record<string, string> = { ...validateStudentApplication(application) };
   for (const f of profileFields) {

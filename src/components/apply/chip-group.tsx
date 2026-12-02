@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { Check, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 
 import { easeOutSoft } from "@/components/motion/easing";
 
@@ -82,13 +82,13 @@ export function ChipGroup({
             className={cn(
               "inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-[14px] sm:h-9 sm:px-3.5 sm:text-[13.5px] outline-none transition-[background-color,border-color,color] duration-300",
               "focus-visible:ring-[3px] focus-visible:ring-ring/50",
+              // Selected is shown with colour only: nothing is added inside the chip, so the row never shifts.
               on
-                ? "border-columbia-deep/40 bg-columbia-soft text-columbia-ink dark:border-brand-deep/50 dark:bg-brand/15 dark:text-foreground"
-                : "border-input text-muted-foreground hover:border-columbia hover:text-foreground",
+                ? "border-cta bg-cta/12 text-brand-deep dark:bg-cta/20 dark:text-foreground"
+                : "border-input text-muted-foreground hover:border-cta/50 hover:text-foreground",
               invalid && !value.length && "border-destructive/50"
             )}
           >
-            {on && <Check className="size-3.5" aria-hidden="true" />}
             {option}
           </motion.button>
         );

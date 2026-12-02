@@ -1,31 +1,29 @@
 /**
- * Editable copy and options for the student profile builder.
+ * Editable copy and options for the student profile.
  *
- * The profile only collects structured, quick-to-answer things.
- * The deeper questions (what you're exceptional at, what you could
- * talk about for hours, how you work best) happen in the interview,
- * on purpose, so the answers stay unrehearsed.
+ * The flow: place yourself on the skills grid → pick the skills you're
+ * most fluent in, from the part of the grid you chose → see your diamond
+ * archetype → name your top 1% interest and dig into it → how you like to
+ * work. Quick to answer, nothing to polish with ChatGPT; the deeper
+ * questions stay for the interview.
  */
-import { interestOptions, roleOptions, skillSuggestions } from "@/content/student-application";
 
-export type ProfileQuestion = { field: string; title: string; hint?: string; eyebrow?: string };
+export type ProfileQuestion = { field: string; title: string; hint?: string };
 
 /**
- * One question per screen, in this order. The first two are logistics
- * and sit with the basics in the application; the rest are grouped
- * under three plain topic labels. The topics are named, never the
- * interview's own questions: those stay for the conversation.
+ * One question per screen, in this order. The first two are logistics and
+ * sit with the basics in the application. "diamond" is the reveal: it asks
+ * nothing, it shows the archetype worked out from the two steps before it.
  */
 export const profileQuestions: readonly ProfileQuestion[] = [
-  { field: "location", title: "Where could you work this summer?", hint: "Pick all that apply." },
+  { field: "location", title: "Where could you work this summer?" },
   { field: "workAuth", title: "Can you work in the US without sponsorship?" },
-  { field: "builderTypes", eyebrow: "What you're good at", title: "How would you describe yourself?", hint: "Pick any that fit." },
-  { field: "skills", eyebrow: "What you're good at", title: "What are you fluent in?", hint: "Tools, languages, software. Add your own if it's missing." },
-  { field: "roles", eyebrow: "What you're into", title: "What kind of work do you want?", hint: "Up to three." },
-  { field: "interests", eyebrow: "What you're into", title: "Which spaces pull you in?", hint: "Up to three, or open to anything." },
-  { field: "fascinations", eyebrow: "What you're into", title: "What are you into outside class?", hint: "Just tags." },
-  { field: "environment", eyebrow: "How you like to work", title: "How do you like to work?", hint: "Go with your gut." },
-  { field: "companySize", eyebrow: "How you like to work", title: "What size of company?" },
+  { field: "place", title: "Where do you sit?", hint: "Drag the dot to the spot that feels most like you. The labels are there to help." },
+  { field: "skills", title: "What are you most fluent in?", hint: "Up to three in each. Add your own if it's missing." },
+  { field: "diamond", title: "Your archetype" },
+  { field: "interest", title: "What's your top 1% interest?", hint: "The thing you know more about than almost anyone around you." },
+  { field: "environment", title: "How do you like to work?", hint: "Go with your gut." },
+  { field: "companySize", title: "What size of company?" },
 ];
 
 /** The two logistics questions, asked with the basics. */
@@ -40,7 +38,7 @@ export const companySizeOptions = ["Tiny (under 10)", "Growing (10–50)", "Bigg
 /** Shown once, just before the profile questions. */
 export const profileIntro = {
   title: "Now the fun part.",
-  hint: "A few quick taps about what you're good at, what you're into, and how you like to work. No writing.",
+  hint: "Put yourself on the map, pick what you're strongest at, and see what kind of builder you are. Takes two minutes.",
   button: "Let's go",
 };
 
@@ -51,32 +49,92 @@ export const profileOutro = {
   button: "Pick a time",
 };
 
-export const profileRoleOptions = roleOptions;
-export const profileInterestOptions = interestOptions;
-export const profileSkillOptions = skillSuggestions;
+/* ------------------------------------------------------------------ */
+/* The skills grid                                                       */
+/* ------------------------------------------------------------------ */
 
-export const builderTypeOptions = ["Technical", "Creative", "Artist"];
-export const builderTypeHints: Record<string, string> = {
-  Technical: "You write code or work with data",
-  Creative: "Writing, content, brand, storytelling",
-  Artist: "Visual art, music, film, design",
+/**
+ * The grid's four sides. x runs from Social (−1) to Technical (+1),
+ * y from Operational (−1) to Creative (+1).
+ */
+export type Side = "technical" | "creative" | "operational" | "social";
+
+export const sides: Record<Side, { label: string; blurb: string; skills: string[] }> = {
+  technical: {
+    label: "Technical",
+    blurb: "Programming and building",
+    skills: [
+      "Python",
+      "JavaScript / TypeScript",
+      "React",
+      "Java",
+      "C / C++",
+      "SQL",
+      "Machine learning",
+      "Backend and APIs",
+      "iOS / Android",
+      "Data engineering",
+    ],
+  },
+  creative: {
+    label: "Creative",
+    blurb: "Design, editing, making things look and feel right",
+    skills: [
+      "UI/UX design",
+      "Figma",
+      "Photo editing",
+      "Video editing",
+      "Animation and motion",
+      "Graphic design",
+      "Illustration",
+      "Music and audio",
+    ],
+  },
+  operational: {
+    label: "Operational",
+    blurb: "Research, spreadsheets, numbers, keeping things running",
+    skills: [
+      "User research",
+      "Spreadsheets",
+      "Excel",
+      "Financial modeling",
+      "Data analysis",
+      "Project management",
+      "Accounting",
+      "Ops tools (Notion, Airtable)",
+    ],
+  },
+  social: {
+    label: "Social",
+    blurb: "Sales, marketing, writing, people",
+    skills: [
+      "Sales",
+      "Marketing",
+      "Writing",
+      "Public speaking",
+      "Social media",
+      "Partnerships",
+      "Community building",
+      "Negotiation",
+    ],
+  },
 };
 
-export const fascinationOptions = [
-  "Football",
-  "Basketball",
-  "Cars",
-  "Music",
-  "Film",
-  "Fashion",
-  "Food",
-  "Gaming",
-  "Fitness",
-  "Travel",
-  "Markets",
-  "Politics",
-  "Space",
-  "Chess",
+export const sideOrder: Side[] = ["technical", "creative", "social", "operational"];
+
+/** Up to this many skills on each side. */
+export const skillsPerSide = 3;
+
+/** Landmarks on the grid, so placing yourself is quick. */
+export const referencePoints: { x: number; y: number; label: string }[] = [
+  { x: 0.8, y: 0, label: "Backend engineer" },
+  { x: 0.58, y: 0.58, label: "Full-stack dev" },
+  { x: 0, y: 0.8, label: "Designer" },
+  { x: -0.58, y: 0.58, label: "Content creator" },
+  { x: -0.8, y: 0, label: "Salesperson" },
+  { x: -0.58, y: -0.58, label: "Partnerships" },
+  { x: 0, y: -0.8, label: "Operations" },
+  { x: 0.58, y: -0.58, label: "Financial analyst" },
 ];
 
 /** Each pair is a three-way choice: left, either, right. */
@@ -86,4 +144,6 @@ export const environmentPairs = [
   { key: "setting", left: "At a desk", right: "On the move" },
 ] as const;
 
-export const profileLimits = { roles: 3, interests: 3, fascinations: 3, skills: 12 };
+/** Top 1% interest: each step goes one level more specific. */
+export const interestLimits = { steps: 5, length: 60 };
+export const interestDepth = ["Broad", "Specific", "Deep cut"] as const;

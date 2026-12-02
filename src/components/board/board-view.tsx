@@ -8,7 +8,9 @@ import { CoreBulb } from "@/components/brand/core-bulb";
 import { Input } from "@/components/ui/input";
 import { easeOutSoft } from "@/components/motion/easing";
 import { portalCard } from "@/components/portal/ui";
-import { environmentPairs } from "@/content/profile";
+import { environmentPairs, sideOrder, sides } from "@/content/profile";
+import { archetypeAt, archetypes } from "@/lib/archetype";
+import { DiamondShape } from "@/components/profile/diamond-card";
 import { dayParts, formatDay, formatRange, formatShortDay, formatTime, placeOf } from "@/lib/interviews";
 import type { Applicant } from "@/lib/server/board";
 import { cn } from "@/lib/utils";
@@ -18,7 +20,7 @@ const quiet = "text-[13px] text-subtle-foreground";
 const selectClass =
   "h-11 w-full appearance-none rounded-xl border border-input bg-card pl-3.5 pr-9 text-[14px] outline-none transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50";
 // Written out in full so Tailwind sees them.
-const tableCols = "md:grid-cols-[minmax(0,1.7fr)_64px_minmax(0,1.6fr)_minmax(0,1.1fr)_170px]";
+const tableCols = "md:grid-cols-[minmax(0,1.7fr)_64px_minmax(0,1.2fr)_minmax(0,1.5fr)_170px]";
 
 /* ------------------------------------------------------------------ */
 /* Sorting, grouping, status                                            */
@@ -35,19 +37,17 @@ type SortKey = keyof typeof SORTS;
 
 const GROUPS = {
   none: "No grouping",
+  archetype: "Archetype",
   status: "Interview",
-  roles: "Wants to do",
-  interests: "Spaces",
   year: "Grad year",
   location: "Where",
   workAuth: "Work authorization",
-  builder: "Technical / creative / artist",
   size: "Company size",
 } as const;
 type GroupKey = keyof typeof GROUPS;
 
 /** Groups where one person can land in several pools. */
-const MANY: GroupKey[] = ["roles", "interests", "location", "builder", "size"];
+const MANY: GroupKey[] = ["location", "size"];
 
 type Status = "Coming up" | "Interviewed" | "Not booked yet";
 const STATUS_ORDER: Status[] = ["Coming up", "Not booked yet", "Interviewed"];
@@ -65,18 +65,14 @@ function groupsOf(a: Applicant, key: GroupKey, now: number): string[] {
       return ["Everyone"];
     case "status":
       return [statusOf(a, now)];
-    case "roles":
-      return or(p.roles, "No answer");
-    case "interests":
-      return or(p.interests, "No answer");
+    case "archetype":
+      return [p.diamond ? archetypes[p.diamond.archetype].name : "No archetype yet"];
     case "year":
       return [a.gradYear || "No answer"];
     case "location":
       return or(p.location, "No answer");
     case "workAuth":
       return or(p.workAuth, "No answer");
-    case "builder":
-      return or(p.builderTypes, "None picked");
     case "size":
       return or(p.companySize, "No answer");
   }
@@ -255,15 +251,41 @@ function Person({ a, onClose }: { a: Applicant; onClose: () => void }) {
         </div>
 
         <div className="grid gap-7 px-6 py-7 sm:px-8">
-          <Section title="What they're good at">
-            <Row label="Describes self" values={p.builderTypes} />
-            <Row label="Fluent in" values={p.skills} />
+          {p.diamond && (
+            <section className="grid gap-3">
+              <h3 className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Archetype</h3>
+              <div className="grid items-center gap-4 sm:grid-cols-[200px_1fr]">
+                <DiamondShape diamond={p.diamond} size={200} />
+                <div className="min-w-0">
+                  <p className="font-display text-[22px] font-bold tracking-[-0.02em] text-brand-logo">{archetypes[p.diamond.archetype].name}</p>
+                  <p className="mt-1 text-[14px] text-muted-foreground">{archetypes[p.diamond.archetype].line}</p>
+                  {p.diamond.mismatch && p.diamond.skills && (
+                    <p className="mt-3 rounded-xl bg-amber-500/10 px-3 py-2 text-[13.5px] text-amber-800 dark:text-amber-200">
+                      Placed themselves as a {archetypes[archetypeAt(p.diamond.place)].name}, but their skills read more like a{" "}
+                      {archetypes[archetypeAt(p.diamond.skills)].name}. Worth asking about.
+                    </p>
+                  )}
+                </div>
+              </div>
+            </section>
+          )}
+          <Section title="Most fluent in">
+            {sideOrder.map((side) => (
+              <Row key={side} label={sides[side].label} values={p.skills[side]} />
+            ))}
           </Section>
-          <Section title="What they're into">
-            <Row label="Wants to do" values={p.roles} />
-            <Row label="Spaces" values={p.interests} />
-            <Row label="Outside class" values={p.fascinations} />
-          </Section>
+          {p.interest.length > 0 && (
+            <Section title="Top 1% interest">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {p.interest.map((v, i) => (
+                  <span key={`${v}-${i}`} className="flex items-center gap-1.5">
+                    {i > 0 && <span className="text-subtle-foreground" aria-hidden="true">→</span>}
+                    <span className={i === p.interest.length - 1 ? "rounded-full bg-cta px-2.5 py-0.5 text-[13px] font-medium text-white" : chip}>{v}</span>
+                  </span>
+                ))}
+              </div>
+            </Section>
+          )}
           <Section title="How they like to work">
             <Row label="Style" values={envWords(p)} />
             <Row label="Company size" values={p.companySize.map((c) => (c === "No preference" ? "Any size" : c))} />
@@ -287,12 +309,12 @@ function Person({ a, onClose }: { a: Applicant; onClose: () => void }) {
                 <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden="true" />
               </a>
             )}
-            {a.workLink && (
-              <a href={a.workLink} target="_blank" rel="noreferrer" className={link}>
-                Their work
+            {a.links.map((l) => (
+              <a key={l} href={l} target="_blank" rel="noreferrer" className={link}>
+                {l.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "").slice(0, 32)}
                 <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden="true" />
               </a>
-            )}
+            ))}
           </div>
           <div className="-mt-3">
             <p className="select-all text-[14px]">{a.email}</p>
@@ -387,7 +409,16 @@ export function BoardView({
         if (stat !== "all" && statusOf(a, now) !== stat) return false;
         if (!text) return true;
         const p = a.profile;
-        return [a.name, a.email, a.major, a.gradYear, ...p.roles, ...p.interests, ...p.skills, ...p.fascinations, ...p.builderTypes, ...p.location]
+        return [
+          a.name,
+          a.email,
+          a.major,
+          a.gradYear,
+          p.diamond ? archetypes[p.diamond.archetype].name : "",
+          ...sideOrder.flatMap((side) => p.skills[side]),
+          ...p.interest,
+          ...p.location,
+        ]
           .join(" ")
           .toLowerCase()
           .includes(text);
@@ -472,7 +503,7 @@ export function BoardView({
           <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input
             aria-label="Search applicants"
-            placeholder="Search names, majors, roles, spaces, tools…"
+            placeholder="Search names, majors, archetypes, skills, interests…"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             className="h-11 pl-10"
@@ -508,8 +539,8 @@ export function BoardView({
               <div className={cn("hidden gap-4 px-3.5 pb-2 pt-2.5 md:grid", tableCols, quiet)} aria-hidden="true">
                 <span>Name</span>
                 <span>Year</span>
-                <span>Wants to do</span>
-                <span>Spaces</span>
+                <span>Archetype</span>
+                <span>Top 1% interest</span>
                 <span className="text-right">Interview</span>
               </div>
               <ul className="divide-y divide-border">
@@ -532,14 +563,24 @@ export function BoardView({
                       </span>
                       <span className="hidden text-[14px] text-muted-foreground md:block">{yearLabel(a.gradYear)}</span>
                       <span className="hidden min-w-0 flex-wrap gap-1 md:flex">
-                        {a.profile.roles.slice(0, 2).map((r) => (
-                          <span key={r} className={cn(chip, "max-w-full truncate text-[12.5px]")}>
-                            {r}
+                        {a.profile.diamond ? (
+                          <span className="inline-flex max-w-full items-center gap-1.5 truncate rounded-full bg-cta/12 px-2.5 py-0.5 text-[12.5px] font-medium text-brand-deep dark:bg-cta/20 dark:text-foreground">
+                            <span className="size-1.5 shrink-0 rotate-45 bg-cta" aria-hidden="true" />
+                            {archetypes[a.profile.diamond.archetype].name}
                           </span>
-                        ))}
-                        {a.profile.roles.length > 2 && <span className={cn(quiet, "self-center")}>+{a.profile.roles.length - 2}</span>}
+                        ) : (
+                          <span className={quiet}>—</span>
+                        )}
+                        {a.profile.diamond?.mismatch && (
+                          <span className="self-center text-[12px] text-amber-700 dark:text-amber-300" title="Placement and skills disagree">
+                            ask
+                          </span>
+                        )}
                       </span>
-                      <span className="hidden min-w-0 truncate text-[14px] text-muted-foreground md:block">{a.profile.interests.join(", ")}</span>
+                      <span className="hidden min-w-0 truncate text-[14px] text-muted-foreground md:block">
+                        {a.profile.interest.length ? a.profile.interest[a.profile.interest.length - 1] : "—"}
+                        {a.profile.interest.length > 1 && <span className="text-subtle-foreground"> · from {a.profile.interest[0]}</span>}
+                      </span>
                       <span className="flex items-center justify-end gap-2 text-right">
                         {a.booking ? (
                           <span className="min-w-0">

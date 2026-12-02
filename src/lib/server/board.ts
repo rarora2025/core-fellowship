@@ -76,7 +76,7 @@ export type Applicant = {
   gradYear: string;
   major: string;
   linkedin: string;
-  workLink: string;
+  links: string[];
   resumeId: string | null;
   referrals: { name: string; email: string }[];
   profile: StudentProfile;
@@ -102,10 +102,14 @@ export async function loadApplicants(): Promise<Applicant[]> {
       gradYear: str(a.gradYear),
       major: str(a.major),
       linkedin: str(a.linkedin),
-      workLink: str(a.workLink),
+      links: Array.isArray(a.links)
+        ? (a.links as unknown[]).filter((l): l is string => typeof l === "string" && /^https?:\/\//i.test(l)).slice(0, 5)
+        : typeof a.workLink === "string" && a.workLink
+          ? [a.workLink]
+          : [],
       resumeId: typeof resume?.id === "string" ? resume.id : null,
       referrals: referrals.map((r) => ({ name: str(r.name), email: str(r.email) })).filter((r) => r.name || r.email),
-      profile: sanitizeProfile(profiles[id]),
+      profile: sanitizeProfile(profiles[id], true),
       booking: slot,
     };
   });

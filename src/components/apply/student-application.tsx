@@ -32,7 +32,7 @@ import {
   type StudentField,
 } from "@/lib/applications/student";
 import { suggestEmail } from "@/lib/email-typos";
-import { checkProfileField, sanitizeProfile, type ProfileField, type StudentProfile } from "@/lib/profile";
+import { checkProfileField, sanitizeProfile, withDiamond, type ProfileField, type StudentProfile } from "@/lib/profile";
 import { cn } from "@/lib/utils";
 
 const DRAFT_KEY = "core:student-application";
@@ -85,7 +85,7 @@ function clearDraft() {
  */
 type Step =
   | { kind: "app"; key: string; field: StudentField; title: string; hint?: string }
-  | { kind: "profile"; key: string; field: ProfileField; title: string; hint?: string; eyebrow?: string }
+  | { kind: "profile"; key: string; field: ProfileField; title: string; hint?: string }
   | { kind: "intro"; key: string; title: string; hint?: string };
 
 const BASICS = ["gradYear", "name", "email", "major"];
@@ -95,7 +95,7 @@ function buildSteps(skipEmail: boolean): Step[] {
     .filter((q) => !(skipEmail && q.field === "email"))
     .map((q): Step => ({ kind: "app", key: q.field, field: q.field as StudentField, title: q.title, hint: q.hint }));
   const profile = profileQuestions.map(
-    (q): Step => ({ kind: "profile", key: q.field, field: q.field as ProfileField, title: q.title, hint: q.hint, eyebrow: q.eyebrow })
+    (q): Step => ({ kind: "profile", key: q.field, field: q.field as ProfileField, title: q.title, hint: q.hint })
   );
   const isBasic = (s: Step) => (s.kind === "app" ? BASICS.includes(s.field) : basicsProfileFields.includes(s.key));
   return [
@@ -161,8 +161,9 @@ export function StudentApplicationForm({ initialEmail = "" }: { initialEmail?: s
     setError(null);
   }, []);
 
-  const setProfile = React.useCallback(<K extends ProfileField>(key: K, value: StudentProfile[K]) => {
-    setData((d) => ({ ...d, profile: { ...d.profile, [key]: value } }));
+  const setProfile = React.useCallback(<K extends keyof StudentProfile>(key: K, value: StudentProfile[K]) => {
+    // The diamond follows place and skills as they change.
+    setData((d) => ({ ...d, profile: withDiamond({ ...d.profile, [key]: value }) }));
     setError(null);
   }, []);
 
@@ -229,8 +230,8 @@ export function StudentApplicationForm({ initialEmail = "" }: { initialEmail?: s
       value = { ...current, major: resolveMajor(current.major) };
       setData(value);
     }
-    if (field === "workLink") {
-      value = { ...current, workLink: normalizeLink(current.workLink) };
+    if (field === "links") {
+      value = { ...current, links: current.links.map(normalizeLink).filter(Boolean) };
       setData(value);
     }
     if (isLast) return void submit(value);
@@ -287,7 +288,6 @@ export function StudentApplicationForm({ initialEmail = "" }: { initialEmail?: s
   const describedBy = error ? `${INPUT_ID}-error` : question.hint ? `${INPUT_ID}-hint` : undefined;
   const textField = field === "name" || field === "email";
   const wide = field === "referrals" || (profileField !== null && profileFieldIsWide(profileField));
-  const eyebrow = question.kind === "profile" ? question.eyebrow : undefined;
 
   const errorLine = (
     <p id={`${INPUT_ID}-error`} role="alert" className="min-h-5 px-1 pt-1.5 text-[13px] text-destructive">
@@ -306,7 +306,7 @@ export function StudentApplicationForm({ initialEmail = "" }: { initialEmail?: s
       <>
         {question.kind === "intro"
           ? profileIntro.button
-          : (profileField && profileFieldSkippable(profileField, data.profile)) || (field === "workLink" && !data.workLink.trim())
+          : (profileField && profileFieldSkippable(profileField, data.profile)) || (field === "links" && !data.links.some((l) => l.trim()))
             ? "Skip"
             : "Continue"}
         <ArrowRight className="transition-transform duration-300 group-hover/button:translate-x-0.5" />
@@ -372,11 +372,6 @@ export function StudentApplicationForm({ initialEmail = "" }: { initialEmail?: s
           }}
           className="flex w-full flex-col items-center text-center"
         >
-          {eyebrow && (
-            <motion.p variants={child} custom={direction} className="mb-3 text-[13px] text-subtle-foreground">
-              {eyebrow}
-            </motion.p>
-          )}
           <motion.h1
             variants={child}
             custom={direction}
@@ -458,22 +453,8 @@ export function StudentApplicationForm({ initialEmail = "" }: { initialEmail?: s
                 <ResumeUpload id={INPUT_ID} value={data.resume} onChange={(r) => set("resume", r)} onError={setError} describedBy={describedBy} />
               )}
 
-              {field === "workLink" && (
-                <Input
-                  id={INPUT_ID}
-                  autoFocus
-                  aria-labelledby="question"
-                  aria-invalid={!!error}
-                  aria-describedby={describedBy}
-                  value={data.workLink}
-                  onChange={(e) => set("workLink", e.target.value)}
-                  type="url"
-                  inputMode="url"
-                  autoCapitalize="none"
-                  autoComplete="url"
-                  enterKeyHint="next"
-                  placeholder="github.com/you"
-                />
+              {field === "links" && (
+                <Links value={data.links} onChange={(v) => set("links", v)} describedBy={describedBy} invalid={!!error} />
               )}
 
               {field === "referrals" && (
@@ -782,6 +763,67 @@ function Referrals({
             ({rows.length}/{referralLimits.max})
           </span>
         </motion.button>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+/** Up to five links (GitHub, a portfolio, a site…), one box each. */
+function Links({
+  value,
+  onChange,
+  describedBy,
+  invalid,
+}: {
+  value: string[];
+  onChange: (v: string[]) => void;
+  describedBy?: string;
+  invalid?: boolean;
+}) {
+  const rows = value.length ? value : [""];
+  const canAdd = rows.length < 5 && rows.every((r) => r.trim());
+  const placeholders = ["github.com/you", "your-portfolio.com", "a project, a video, a site"];
+  return (
+    <div role="group" aria-labelledby="question" aria-describedby={describedBy} className="grid gap-2">
+      {rows.map((r, i) => (
+        <div key={i} className="flex items-center gap-2">
+          <Input
+            id={i === 0 ? INPUT_ID : undefined}
+            autoFocus={i === rows.length - 1}
+            aria-label={`Link ${i + 1}`}
+            aria-invalid={invalid || undefined}
+            value={r}
+            onChange={(e) => onChange(rows.map((x, j) => (j === i ? e.target.value : x)))}
+            type="url"
+            inputMode="url"
+            autoCapitalize="none"
+            autoComplete="url"
+            enterKeyHint="next"
+            placeholder={placeholders[Math.min(i, placeholders.length - 1)]}
+          />
+          {rows.length > 1 && (
+            <button
+              type="button"
+              aria-label={`Remove link ${i + 1}`}
+              onClick={() => onChange(rows.filter((_, j) => j !== i))}
+              className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <X className="size-4" />
+            </button>
+          )}
+        </div>
+      ))}
+      {canAdd && (
+        <button
+          type="button"
+          onClick={() => onChange([...rows, ""])}
+          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl text-[14px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <Plus className="size-4" aria-hidden="true" />
+          Add another link
+        </button>
       )}
     </div>
   );

@@ -11,7 +11,7 @@ import { ProfileInput, profileFieldIsWide, profileFieldSkippable } from "@/compo
 import { easeOutSoft } from "@/components/motion/easing";
 import { portalCard } from "@/components/portal/ui";
 import { environmentPairs, profileQuestions } from "@/content/profile";
-import { checkProfileField, type ProfileField, type StudentProfile } from "@/lib/profile";
+import { checkProfileField, type ProfileField, type StudentProfile, withDiamond } from "@/lib/profile";
 import { cn } from "@/lib/utils";
 
 const INPUT_ID = "answer";
@@ -49,8 +49,8 @@ export function ProfileBuilder({
   const field = question.field as ProfileField;
   const isLast = index === profileQuestions.length - 1;
 
-  function set<K extends ProfileField>(key: K, value: StudentProfile[K]) {
-    setData((d) => ({ ...d, [key]: value }));
+  function set<K extends keyof StudentProfile>(key: K, value: StudentProfile[K]) {
+    setData((d) => withDiamond({ ...d, [key]: value }));
     setError(null);
   }
 
@@ -185,7 +185,7 @@ export function ProfileBuilder({
           className="flex w-full flex-col items-center text-center"
         >
           <motion.p variants={child} custom={direction} className="mb-3 text-[13px] text-subtle-foreground">
-            {question.eyebrow ?? `${index + 1} of ${profileQuestions.length}`}
+            {index + 1} of {profileQuestions.length}
           </motion.p>
           <motion.h1
             variants={child}

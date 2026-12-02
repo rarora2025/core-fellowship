@@ -75,7 +75,7 @@ export const sessionCookie = {
 
 export async function readProfile(id: string): Promise<StudentProfile> {
   const raw = await store.readProfile(id);
-  return raw ? sanitizeProfile(raw) : { ...emptyProfile };
+  return raw ? sanitizeProfile(raw, true) : { ...emptyProfile };
 }
 
 export async function saveProfile(id: string, profile: StudentProfile) {

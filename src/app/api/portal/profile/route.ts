@@ -21,7 +21,10 @@ export async function PUT(request: Request) {
   } catch {
     return NextResponse.json({ ok: false, error: "Invalid profile data." }, { status: 400 });
   }
-  const profile = sanitizeProfile(body);
+  // The diamond is worked out again from the answers; the one from when they
+  // applied stays exactly as it was, for comparing later.
+  const before = await readProfile(me.id);
+  const profile = { ...sanitizeProfile(body), firstDiamond: before.firstDiamond ?? before.diamond ?? null };
   await saveProfile(me.id, profile);
   return NextResponse.json({ ok: true, profile });
 }

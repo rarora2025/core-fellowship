@@ -7,7 +7,9 @@ import { BookingTicket } from "@/components/portal/booking-ticket";
 import { CopyLink } from "@/components/portal/copy-link";
 import { portalCard, portalTitle, ticketButton } from "@/components/portal/ui";
 import { Button } from "@/components/ui/button";
-import { profileQuestions } from "@/content/profile";
+import { DiamondShape } from "@/components/profile/diamond-card";
+import { profileQuestions, sideOrder } from "@/content/profile";
+import { archetypes } from "@/lib/archetype";
 import { applyLinks } from "@/content/site";
 import { isAnswered, profileProgress, type ProfileField } from "@/lib/profile";
 import { bookingFor, currentStudent, readProfile } from "@/lib/server/portal";
@@ -47,7 +49,7 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
         <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-muted-foreground">
           {link === "invalid"
             ? "Use the private link from when you applied, or reach out and we'll send it again."
-            : "Apply in about four minutes, then book your conversation here."}
+            : "Apply in about five minutes, then book your conversation here."}
         </p>
         <Button asChild variant="cta" size="lg" className="mt-9 h-12 rounded-xl px-8">
           <Link href={applyLinks.student.href}>
@@ -165,12 +167,14 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
           </Button>
         </div>
         {progress.complete ? (
-          <dl className="mt-5 grid gap-2.5">
-            <Tags label="Wants to do" values={profile.roles} />
-            <Tags label="Spaces" values={profile.interests} />
-            <Tags label="Fluent in" values={profile.skills} />
-            <Tags label="Outside class" values={profile.fascinations} />
-          </dl>
+          <div className="mt-5 grid items-center gap-5 sm:grid-cols-[180px_1fr]">
+            {profile.diamond && <DiamondShape diamond={profile.diamond} size={180} />}
+            <dl className="grid gap-2.5">
+              {profile.diamond && <Tags label="Archetype" values={[archetypes[profile.diamond.archetype].name]} />}
+              <Tags label="Most fluent in" values={sideOrder.flatMap((s) => profile.skills[s])} />
+              <Tags label="Top 1% interest" values={profile.interest.length ? [profile.interest.join(" → ")] : []} />
+            </dl>
+          </div>
         ) : (
           <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
             <div className="h-full rounded-full bg-cta" style={{ width: `${(progress.done / progress.total) * 100}%` }} />
@@ -185,7 +189,14 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
         </span>
         <CopyLink path={`/portal/enter?key=${me.token}`} />
       </div>
-      <p className="mt-2 px-1 text-[13px] text-subtle-foreground">Your private link gets you back in on another device. Keep it to yourself.</p>
+      <div className="mt-2 flex flex-col gap-1 px-1 text-[13px] text-subtle-foreground sm:flex-row sm:items-center sm:justify-between">
+        <p>Your private link gets you back in on another device. Keep it to yourself.</p>
+        <form action="/portal/leave" method="post">
+          <button type="submit" className="underline-offset-4 hover:text-foreground hover:underline">
+            Not you? Sign out
+          </button>
+        </form>
+      </div>
     </main>
   );
 }

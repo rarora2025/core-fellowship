@@ -1,54 +1,38 @@
 "use client";
 
 import * as React from "react";
-import { Code2, Palette, PenLine } from "lucide-react";
 
 import { ChipGroup } from "@/components/apply/chip-group";
-import { IconTiles, interestIcons, roleIcons } from "@/components/apply/icon-tiles";
 import { EnvironmentPicker } from "@/components/portal/environment-picker";
-import {
-  builderTypeHints,
-  builderTypeOptions,
-  companySizeOptions,
-  fascinationOptions,
-  locationOptions,
-  profileInterestOptions,
-  profileLimits,
-  profileRoleOptions,
-  profileSkillOptions,
-  workAuthOptions,
-} from "@/content/profile";
+import { DiamondCard } from "@/components/profile/diamond-card";
+import { InterestDigger } from "@/components/profile/interest-digger";
+import { SkillPicker } from "@/components/profile/skill-picker";
+import { SkillsGrid } from "@/components/profile/skills-grid";
+import { companySizeOptions, locationOptions, workAuthOptions } from "@/content/profile";
 import type { ProfileField, StudentProfile } from "@/lib/profile";
 
 const INPUT_ID = "answer";
-const builderIcons = { Technical: Code2, Creative: PenLine, Artist: Palette };
-
-/** Caps a multi-select at `max`, with a message when someone tries to go over. */
-function capped(max: number, onOver: (msg: string) => void, set: (v: string[]) => void) {
-  return (next: string[]) => {
-    if (next.length > max) return onOver(`Up to ${max === 3 ? "three" : max}. Unpick one first.`);
-    set(next);
-  };
-}
 
 /** One option that stands alone: picking it clears the rest, picking another clears it. */
 function standalone(only: string, set: (v: string[]) => void) {
   return (v: string[]) => set(v.at(-1) === only ? [only] : v.filter((x) => x !== only));
 }
 
-/** Wider card for the questions shown as tiles. */
+/** Wider card for the questions that need room. */
 export function profileFieldIsWide(field: ProfileField) {
-  return field === "roles" || field === "interests" || field === "builderTypes";
+  return field === "place" || field === "skills" || field === "diamond" || field === "interest";
 }
 
-/** True when the question can be left empty, so its button says "Skip". */
+/** True when the question can be left empty, so its button says "Skip". (None can, now.) */
 export function profileFieldSkippable(field: ProfileField, p: StudentProfile) {
-  return (field === "builderTypes" || field === "skills" || field === "fascinations") && !p[field].length;
+  void field;
+  void p;
+  return false;
 }
 
 /**
- * The control for one profile question. Used by the application
- * (where the profile is asked inline) and by the portal's editor.
+ * The control for one profile question. Used by the application (where
+ * the profile is asked inline) and by the portal's editor.
  */
 export function ProfileInput({
   field,
@@ -60,7 +44,7 @@ export function ProfileInput({
 }: {
   field: ProfileField;
   data: StudentProfile;
-  set: <K extends ProfileField>(key: K, value: StudentProfile[K]) => void;
+  set: <K extends keyof StudentProfile>(key: K, value: StudentProfile[K]) => void;
   onError: (msg: string) => void;
   describedBy?: string;
   invalid?: boolean;
@@ -80,71 +64,27 @@ export function ProfileInput({
           onChange={standalone("No preference", (v) => set("companySize", v))}
         />
       );
-    case "roles":
-      return (
-        <IconTiles
-          options={profileRoleOptions}
-          icons={roleIcons}
-          value={data.roles}
-          describedBy={describedBy}
-          onChange={capped(profileLimits.roles, onError, (v) => set("roles", v))}
-        />
-      );
-    case "interests":
-      return (
-        <IconTiles
-          options={profileInterestOptions}
-          icons={interestIcons}
-          value={data.interests}
-          describedBy={describedBy}
-          onChange={capped(profileLimits.interests, onError, standalone("Open to anything", (v) => set("interests", v)))}
-        />
-      );
-    case "builderTypes":
-      return (
-        <>
-          <IconTiles
-            options={builderTypeOptions}
-            icons={builderIcons}
-            value={data.builderTypes}
-            describedBy={describedBy}
-            onChange={(v) => set("builderTypes", v)}
-          />
-          <dl className="mt-3 grid gap-1 px-1 text-[13px] text-muted-foreground sm:grid-cols-3 sm:gap-2">
-            {builderTypeOptions.map((b) => (
-              <div key={b}>
-                <dt className="sr-only">{b}</dt>
-                <dd>
-                  <span className="font-medium text-foreground sm:hidden">{b}: </span>
-                  {builderTypeHints[b]}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </>
-      );
+    case "place":
+      return <SkillsGrid value={data.place} onChange={(p) => set("place", p)} describedBy={describedBy} invalid={invalid} />;
     case "skills":
       return (
-        <ChipGroup
-          {...chips}
-          options={profileSkillOptions}
+        <SkillPicker
+          place={data.place}
           value={data.skills}
-          onChange={capped(profileLimits.skills, onError, (v) => set("skills", v))}
-          allowCustom
-          customPlaceholder="Add one"
+          onChange={(v) => set("skills", v)}
+          onError={onError}
+          describedBy={describedBy}
+          invalid={invalid}
         />
       );
-    case "fascinations":
-      return (
-        <ChipGroup
-          {...chips}
-          options={fascinationOptions}
-          value={data.fascinations}
-          onChange={capped(profileLimits.fascinations, onError, (v) => set("fascinations", v))}
-          allowCustom
-          customPlaceholder="Something else"
-        />
+    case "diamond":
+      return data.diamond ? (
+        <DiamondCard diamond={data.diamond} reveal className="py-2" />
+      ) : (
+        <p className="py-6 text-center text-[14px] text-muted-foreground">Place yourself on the grid first, and your archetype shows up here.</p>
       );
+    case "interest":
+      return <InterestDigger value={data.interest} onChange={(v) => set("interest", v)} describedBy={describedBy} invalid={invalid} />;
     case "environment":
       return <EnvironmentPicker value={data.environment} onChange={(v) => set("environment", v)} describedBy={describedBy} />;
   }
