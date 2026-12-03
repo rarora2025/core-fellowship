@@ -83,6 +83,7 @@ export function ProfileInput({
           level={data.interestLevel}
           onChange={(v) => set("interest", v)}
           onLevel={(l) => set("interestLevel", l)}
+          onTitle={(t) => set("interestTitle", t)}
           describedBy={describedBy}
           invalid={invalid}
         />

@@ -20,7 +20,7 @@ export const profileQuestions: readonly ProfileQuestion[] = [
   { field: "location", title: "Where could you work this summer?" },
   { field: "workAuth", title: "Can you work in the US without sponsorship?" },
   { field: "place", title: "Where do you sit?", hint: "Would you rather work with people or heads-down? Make new things or keep them running? Place yourself between the extremes." },
-  { field: "skills", title: "What are you most fluent in?", hint: "Pick what you're actually good at. Up to three in each, and add your own." },
+  { field: "skills", title: "What are you most fluent in?", hint: "Pick your strongest. Up to three in each, and add your own." },
   { field: "interest", title: "What's your top 1% interest?", hint: "The thing you know more about than almost anyone around you." },
   { field: "environment", title: "How do you like to work?", hint: "Go with your gut." },
   { field: "companySize", title: "What size of company?" },
@@ -152,11 +152,11 @@ export const environmentPairs = [
 ] as const;
 
 /** Top 1% interest: each step goes one level more specific. */
-export const interestLimits = { steps: 5, length: 300 }; // no word limit; 300 characters is only a safety cap
+export const interestLimits = { steps: 5, length: 300, title: 120 }; // no word limit; 300 characters is only a safety cap
 /**
  * How niche the interest is. They can't continue until it's a Deep cut;
- * One in a Krillion is there for anyone who wants to go further.
+ * One of one is there for anyone who wants to go further.
  */
-export const interestDepth = ["Broad", "Specific", "Deep cut", "One in a Krillion"] as const;
+export const interestDepth = ["Broad", "Specific", "Deep cut", "One of one"] as const;
 export const DEEP_CUT = 2;
-export const KRILLION = 3;
+export const TOP_LEVEL = 3;

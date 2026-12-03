@@ -14,7 +14,7 @@ export const studentQuestions: readonly StudentQuestion[] = [
   { field: "linkedin", title: "What's your LinkedIn?" },
   { field: "resume", title: "Can we see your resume?" },
   { field: "links", title: "Got links to your work?", hint: "GitHub, a portfolio, a site, something you built. Add up to five. Optional." },
-  { field: "referrals", title: "Who would you refer?" },
+  { field: "referrals", title: "Who would you refer?", hint: "The best people you know at Columbia. Up to five. Optional." },
 ];
 
 
@@ -180,3 +180,5 @@ export const resumeRules = {
 };
 
 export const referralLimits = { min: 0, max: 5 };
+/** Said on the referrals step. A promise to applicants: the board has to honour it. */
+export const referralBoost = "If someone you refer becomes a Fellow, your own application gets a boost.";

@@ -29,13 +29,15 @@ export type StudentProfile = {
   place: Point | null;
   /** Their strongest skills, by side of the grid (their own additions included). */
   skills: Record<Side, string[]>;
-  /** Their top 1% interest, from broad to deep cut: ["NFL", "animation", "Krillion"]. */
+  /** Their top 1% interest, from broad to deep cut: ["Formula 1", "race strategy", "undercut timing at Monaco"]. */
   interest: string[];
   /**
    * How niche it is (an index into `interestDepth`): judged by the AI when
    * it's on, otherwise one level a step.
    */
   interestLevel: number;
+  /** The interest as one clean line, written by the AI from the steps ("" without the AI). The board shows it first. */
+  interestTitle: string;
   environment: Partial<Record<EnvironmentKey, EnvironmentChoice>>;
   /** Worked out from place and skills, never taken from the browser. */
   diamond: Diamond | null;
@@ -59,6 +61,7 @@ export const emptyProfile: StudentProfile = {
   skills: emptySkills(),
   interest: [],
   interestLevel: 0,
+  interestTitle: "",
   environment: {},
   diamond: null,
 };
@@ -119,11 +122,16 @@ export function sanitizeProfile(input: unknown, keepFirst = false): StudentProfi
         ? Math.max(0, Math.min(interestDepth.length - 1, p.interestLevel))
         : levelByCount(interest.length)
       : 0,
+    interestTitle: interest.length && typeof p.interestTitle === "string" ? p.interestTitle.replace(/\s+/g, " ").trim().slice(0, interestLimits.title) : "",
     environment,
     diamond: diamondFrom(place, skills),
     ...(keepFirst && stored && typeof stored === "object" && typeof stored.archetype === "string" && stored.shape ? { firstDiamond: stored } : {}),
   };
 }
+
+/** What the board shows first for an interest: the AI's clean line, or the deepest step. */
+export const interestHeadline = (p: Pick<StudentProfile, "interest" | "interestTitle">) =>
+  p.interestTitle || p.interest[p.interest.length - 1] || "";
 
 /** Without the AI, each step is one level deeper. */
 export const levelByCount = (steps: number) => Math.max(0, Math.min(interestDepth.length - 1, steps - 1));

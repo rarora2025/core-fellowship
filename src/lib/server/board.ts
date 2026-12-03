@@ -5,6 +5,7 @@ import { cookies, headers } from "next/headers";
 
 import { findIn, slotsFrom, type Slot } from "@/lib/interviews";
 import { sanitizeProfile, type StudentProfile } from "@/lib/profile";
+import { judgeInterest } from "@/lib/server/interest-ai";
 import { sendBoardCancellation } from "@/lib/server/invites";
 import { bookingFor } from "@/lib/server/portal";
 import { store } from "@/lib/server/store";
@@ -90,7 +91,7 @@ export async function loadApplicants(): Promise<Applicant[]> {
   const slots = slotsFrom(windows);
   const slotOf: Record<string, string> = {};
   for (const [slotId, appId] of Object.entries(bookings)) slotOf[appId] = slotId;
-  return apps.map(({ id, receivedAt, application: a }) => {
+  const people = apps.map(({ id, receivedAt, application: a }) => {
     const slot = slotOf[id] ? findIn(slots, slotOf[id]) : null;
     const resume = a.resume as { id?: string } | null;
     const referrals = Array.isArray(a.referrals) ? (a.referrals as { name?: unknown; email?: unknown }[]) : [];
@@ -113,6 +114,30 @@ export async function loadApplicants(): Promise<Applicant[]> {
       booking: slot,
     };
   });
+  await fillInterestTitles(people, profiles);
+  return people;
+}
+
+/**
+ * Anyone with an interest but no clean line for it (they applied before the
+ * AI wrote one, or while it was down) gets one now, a few a visit, and it is
+ * saved so it's only ever written once. A failure leaves the board as it was.
+ */
+async function fillInterestTitles(people: Applicant[], stored: Record<string, unknown>) {
+  const missing = people.filter((a) => a.profile.interest.length && !a.profile.interestTitle).slice(0, 4);
+  await Promise.all(
+    missing.map(async (a) => {
+      try {
+        const judged = await judgeInterest(a.profile.interest);
+        if (!judged?.headline) return;
+        a.profile.interestTitle = judged.headline;
+        const raw = stored[a.id];
+        if (raw && typeof raw === "object") await store.saveProfile(a.id, { ...(raw as StudentProfile), interestTitle: judged.headline });
+      } catch (e) {
+        console.error("Interest line not written", e instanceof Error ? e.message : e);
+      }
+    })
+  );
 }
 
 

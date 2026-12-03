@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion, type Variants } from "framer-motion";
-import { ArrowLeft, ArrowRight, Loader2, Plus, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Loader2, Plus, TrendingUp, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,7 @@ import { ProfileInput, profileFieldIsWide, profileFieldSkippable } from "@/compo
 import { easeOutSoft } from "@/components/motion/easing";
 import {
   gradYears,
+  referralBoost,
   referralLimits,
   studentQuestions,
 } from "@/content/student-application";
@@ -726,6 +727,10 @@ function Referrals({
 
   return (
     <div role="group" aria-labelledby="question" aria-describedby={describedBy}>
+      <p className="mb-3 flex items-start gap-2.5 rounded-xl bg-cta/8 px-3.5 py-2.5 text-[14px] leading-snug text-brand-deep dark:bg-cta/15 dark:text-foreground">
+        <TrendingUp className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        <span>{referralBoost}</span>
+      </p>
       <ol className="flex flex-col gap-2">
         <AnimatePresence initial={false}>
           {rows.map((r, i) => (
@@ -757,7 +762,7 @@ function Referrals({
           layout
           type="button"
           onClick={add}
-          className="mt-2 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl text-[14px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="mt-2 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-input text-[14px] font-medium text-muted-foreground transition-colors hover:border-cta/50 hover:bg-cta/5 hover:text-foreground"
         >
           <Plus className="size-4" aria-hidden="true" />
           Add another

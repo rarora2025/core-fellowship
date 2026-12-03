@@ -12,6 +12,7 @@ import { environmentPairs, interestDepth, sideOrder, sides } from "@/content/pro
 import { archetypeAt, archetypes } from "@/lib/archetype";
 import { DiamondShape } from "@/components/profile/diamond-card";
 import { dayParts, formatDay, formatRange, formatShortDay, formatTime, placeOf } from "@/lib/interviews";
+import { interestHeadline, type StudentProfile } from "@/lib/profile";
 import type { Applicant } from "@/lib/server/board";
 import { cn } from "@/lib/utils";
 
@@ -177,7 +178,57 @@ function Row({ label, values }: { label: string; values: string[] }) {
 /* One person, in full (the pop-out)                                     */
 /* ------------------------------------------------------------------ */
 
-function Person({ a, onClose }: { a: Applicant; onClose: () => void }) {
+/**
+ * Their top 1% interest: one clean line first (the AI's, or the deepest step
+ * when there's none). Press it to see the train of thought that led there.
+ */
+function Interest({ p }: { p: StudentProfile }) {
+  const [open, setOpen] = React.useState(false);
+  const steps = p.interest;
+  const canOpen = steps.length > 1 || !!p.interestTitle;
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => canOpen && setOpen((o) => !o)}
+        aria-expanded={canOpen ? open : undefined}
+        className={cn(
+          "-mx-2 flex w-[calc(100%+1rem)] items-start justify-between gap-3 rounded-xl px-2 py-1.5 text-left transition-colors",
+          canOpen ? "hover:bg-muted/60" : "cursor-default"
+        )}
+      >
+        <span className="min-w-0">
+          <span className="block text-[16px] font-medium leading-snug">{interestHeadline(p)}</span>
+          <span className="mt-0.5 block text-[13px] text-muted-foreground">
+            {interestDepth[p.interestLevel]}
+            {canOpen && <> · {open ? "Hide" : "Show"} how they got there</>}
+          </span>
+        </span>
+        {canOpen && <ChevronDown className={cn("mt-1 size-4 shrink-0 text-muted-foreground transition-transform duration-300", open && "rotate-180")} aria-hidden="true" />}
+      </button>
+      {open && (
+        <ol className="mt-2 grid gap-1.5 border-l-2 border-border pl-4">
+          {steps.map((v, i) => (
+            <li key={`${v}-${i}`} className={cn("text-[14px] leading-snug", i === steps.length - 1 ? "text-foreground" : "text-muted-foreground")}>
+              {v}
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+/** Everyone who named this person as a referral, matched by email. */
+function referrersOf(a: Applicant, everyone: Applicant[]) {
+  const email = a.email.trim().toLowerCase();
+  if (!email) return [];
+  return everyone
+    .filter((o) => o.id !== a.id && o.referrals.some((r) => r.email.trim().toLowerCase() === email))
+    .map((o) => o.name || o.email);
+}
+
+function Person({ a, referredBy, onClose }: { a: Applicant; referredBy: string[]; onClose: () => void }) {
   const reduce = !!useReducedMotion();
   const p = a.profile;
   React.useEffect(() => {
@@ -276,15 +327,7 @@ function Person({ a, onClose }: { a: Applicant; onClose: () => void }) {
           </Section>
           {p.interest.length > 0 && (
             <Section title="Top 1% interest">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {p.interest.map((v, i) => (
-                  <span key={`${v}-${i}`} className="flex items-center gap-1.5">
-                    {i > 0 && <span className="text-subtle-foreground" aria-hidden="true">→</span>}
-                    <span className={i === p.interest.length - 1 ? "rounded-full bg-cta px-2.5 py-0.5 text-[13px] font-medium text-white" : chip}>{v}</span>
-                  </span>
-                ))}
-                <span className="ml-1 text-[12.5px] text-muted-foreground">{interestDepth[p.interestLevel]}</span>
-              </div>
+              <Interest p={p} />
             </Section>
           )}
           <Section title="How they like to work">
@@ -295,6 +338,8 @@ function Person({ a, onClose }: { a: Applicant; onClose: () => void }) {
             <Row label="Where" values={p.location} />
             <Row label="Work auth" values={p.workAuth} />
             {a.referrals.length > 0 && <Row label="Would refer" values={a.referrals.map((r) => r.name || r.email)} />}
+            {/* Applicants are told a referral that becomes a Fellow boosts the referrer: these are the people to boost. */}
+            {referredBy.length > 0 && <Row label="Referred by" values={referredBy} />}
           </Section>
 
           <div className="flex flex-wrap gap-2 border-t border-border pt-6">
@@ -418,6 +463,7 @@ export function BoardView({
           p.diamond ? archetypes[p.diamond.archetype].name : "",
           ...sideOrder.flatMap((side) => p.skills[side]),
           ...p.interest,
+          p.interestTitle,
           ...p.location,
         ]
           .join(" ")
@@ -565,8 +611,8 @@ export function BoardView({
                       <span className="hidden text-[14px] text-muted-foreground md:block">{yearLabel(a.gradYear)}</span>
                       <span className="hidden min-w-0 flex-wrap gap-1 md:flex">
                         {a.profile.diamond ? (
-                          <span className="inline-flex max-w-full items-center gap-1.5 truncate rounded-full bg-cta/12 px-2.5 py-0.5 text-[12.5px] font-medium text-brand-deep dark:bg-cta/20 dark:text-foreground">
-                            <span className="size-1.5 shrink-0 rotate-45 bg-cta" aria-hidden="true" />
+                          <span className="inline-flex max-w-full items-center gap-1.5 truncate rounded-full bg-violet-500/10 px-2.5 py-0.5 text-[12.5px] font-medium text-violet-800 dark:bg-violet-400/20 dark:text-violet-100">
+                            <span className="size-1.5 shrink-0 rotate-45 bg-violet-600 dark:bg-violet-300" aria-hidden="true" />
                             {archetypes[a.profile.diamond.archetype].name}
                           </span>
                         ) : (
@@ -578,9 +624,15 @@ export function BoardView({
                           </span>
                         )}
                       </span>
-                      <span className="hidden min-w-0 truncate text-[14px] text-muted-foreground md:block">
-                        {a.profile.interest.length ? a.profile.interest[a.profile.interest.length - 1] : "—"}
-                        {a.profile.interest.length > 1 && <span className="text-subtle-foreground"> · from {a.profile.interest[0]}</span>}
+                      <span className="hidden min-w-0 md:block">
+                        {a.profile.interest.length ? (
+                          <>
+                            <span className="block truncate text-[14px]">{interestHeadline(a.profile)}</span>
+                            <span className="block truncate text-[13px] text-muted-foreground">{interestDepth[a.profile.interestLevel]}</span>
+                          </>
+                        ) : (
+                          <span className={quiet}>—</span>
+                        )}
                       </span>
                       <span className="flex items-center justify-end gap-2 text-right">
                         {a.booking ? (
@@ -616,7 +668,7 @@ export function BoardView({
         )}
       </div>
 
-      <AnimatePresence>{open && <Person key={open.id} a={open} onClose={() => setOpen(null)} />}</AnimatePresence>
+      <AnimatePresence>{open && <Person key={open.id} a={open} referredBy={referrersOf(open, applicants)} onClose={() => setOpen(null)} />}</AnimatePresence>
     </main>
   );
 }

@@ -1,5 +1,6 @@
 import { environmentPairs, interestDepth } from "@/content/profile";
 import { archetypes } from "@/lib/archetype";
+import { interestHeadline } from "@/lib/profile";
 import { formatSlot, placeOf } from "@/lib/interviews";
 import { loadApplicants, onBoard } from "@/lib/server/board";
 
@@ -14,9 +15,9 @@ export async function GET() {
   const people = await loadApplicants();
   const header = [
     "Name", "Email", "Grad year", "Major", "Archetype", "Archetype when they applied", "Placement and skills disagree",
-    "Technical", "Creative", "Operational", "Social", "Top 1% interest", "How niche",
+    "Technical", "Creative", "Operational", "Social", "Top 1% interest", "How niche", "Interest, step by step",
     "Where they can work", "Work authorization", "How they like to work", "Company size", "LinkedIn", "Links",
-    "Interview", "Interview place", "Applied",
+    "Would refer", "Referred by", "Interview", "Interview place", "Applied",
   ];
   const rows = people.map((p) => [
     p.name, p.email, p.gradYear, p.major,
@@ -25,8 +26,9 @@ export async function GET() {
     p.profile.diamond?.mismatch ? "Yes" : "",
     p.profile.skills.technical.join("; "), p.profile.skills.creative.join("; "),
     p.profile.skills.operational.join("; "), p.profile.skills.social.join("; "),
-    p.profile.interest.join(" → "),
+    interestHeadline(p.profile),
     p.profile.interest.length ? interestDepth[p.profile.interestLevel] : "",
+    p.profile.interest.join(" → "),
     p.profile.location.join("; "), p.profile.workAuth.join(""),
     environmentPairs
       .map(({ key, left, right }) => {
@@ -36,6 +38,11 @@ export async function GET() {
       .filter(Boolean)
       .join("; "),
     p.profile.companySize.join("; "), p.linkedin, p.links.join(" "),
+    p.referrals.map((r) => (r.name ? `${r.name} <${r.email}>` : r.email)).join("; "),
+    people
+      .filter((o) => o.id !== p.id && o.referrals.some((r) => r.email.trim().toLowerCase() === p.email.trim().toLowerCase()))
+      .map((o) => o.name || o.email)
+      .join("; "),
     p.booking ? formatSlot(p.booking) : "", p.booking ? placeOf(p.booking).label : "", p.receivedAt.slice(0, 10),
   ]);
   const csv = [header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
