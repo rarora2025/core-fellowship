@@ -32,7 +32,7 @@ import {
   type StudentField,
 } from "@/lib/applications/student";
 import { suggestEmail } from "@/lib/email-typos";
-import { checkProfileField, sanitizeProfile, withDiamond, type ProfileField, type StudentProfile } from "@/lib/profile";
+import { checkProfileField, sanitizeProfile, type ProfileField, type StudentProfile } from "@/lib/profile";
 import { cn } from "@/lib/utils";
 
 const DRAFT_KEY = "core:student-application";
@@ -162,8 +162,8 @@ export function StudentApplicationForm({ initialEmail = "" }: { initialEmail?: s
   }, []);
 
   const setProfile = React.useCallback(<K extends keyof StudentProfile>(key: K, value: StudentProfile[K]) => {
-    // The diamond follows place and skills as they change.
-    setData((d) => ({ ...d, profile: withDiamond({ ...d.profile, [key]: value }) }));
+    // The diamond is worked out on the server, for the board only.
+    setData((d) => ({ ...d, profile: { ...d.profile, [key]: value } }));
     setError(null);
   }, []);
 

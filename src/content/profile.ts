@@ -2,8 +2,8 @@
  * Editable copy and options for the student profile.
  *
  * The flow: place yourself on the skills grid → pick the skills you're
- * most fluent in, from the part of the grid you chose → see your diamond
- * archetype → name your top 1% interest and dig into it → how you like to
+ * most fluent in, from the part of the grid you chose → name your top 1%
+ * interest and dig into it → how you like to
  * work. Quick to answer, nothing to polish with ChatGPT; the deeper
  * questions stay for the interview.
  */
@@ -12,15 +12,15 @@ export type ProfileQuestion = { field: string; title: string; hint?: string };
 
 /**
  * One question per screen, in this order. The first two are logistics and
- * sit with the basics in the application. "diamond" is the reveal: it asks
- * nothing, it shows the archetype worked out from the two steps before it.
+ * sit with the basics in the application. The diamond archetype is worked
+ * out from the grid and skills, and only the board sees it (Dev, Dec 2:
+ * students would game it, and it keeps the interview comparison honest).
  */
 export const profileQuestions: readonly ProfileQuestion[] = [
   { field: "location", title: "Where could you work this summer?" },
   { field: "workAuth", title: "Can you work in the US without sponsorship?" },
   { field: "place", title: "Where do you sit?", hint: "Would you rather work with people or heads-down? Make new things or keep them running? Drag the dot." },
   { field: "skills", title: "What are you most fluent in?", hint: "Pick what you're actually good at. Up to three in each, and add your own." },
-  { field: "diamond", title: "Your archetype" },
   { field: "interest", title: "What's your top 1% interest?", hint: "The thing you know more about than almost anyone around you." },
   { field: "environment", title: "How do you like to work?", hint: "Go with your gut." },
   { field: "companySize", title: "What size of company?" },
@@ -38,7 +38,7 @@ export const companySizeOptions = ["Tiny (under 10)", "Growing (10–50)", "Bigg
 /** Shown once, just before the profile questions. */
 export const profileIntro = {
   title: "Now the fun part.",
-  hint: "Put yourself on the map, pick what you're strongest at, and see what kind of builder you are. Takes two minutes.",
+  hint: "Put yourself on the map, pick what you're strongest at, and tell us what you're obsessed with. Takes two minutes.",
   button: "Let's go",
 };
 

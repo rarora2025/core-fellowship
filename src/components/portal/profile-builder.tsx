@@ -11,7 +11,7 @@ import { ProfileInput, profileFieldIsWide, profileFieldSkippable } from "@/compo
 import { easeOutSoft } from "@/components/motion/easing";
 import { portalCard } from "@/components/portal/ui";
 import { environmentPairs, profileQuestions } from "@/content/profile";
-import { checkProfileField, type ProfileField, type StudentProfile, withDiamond } from "@/lib/profile";
+import { checkProfileField, type ProfileField, type StudentProfile } from "@/lib/profile";
 import { cn } from "@/lib/utils";
 
 const INPUT_ID = "answer";
@@ -50,7 +50,7 @@ export function ProfileBuilder({
   const isLast = index === profileQuestions.length - 1;
 
   function set<K extends keyof StudentProfile>(key: K, value: StudentProfile[K]) {
-    setData((d) => withDiamond({ ...d, [key]: value }));
+    setData((d) => ({ ...d, [key]: value }));
     setError(null);
   }
 

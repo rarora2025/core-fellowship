@@ -39,8 +39,8 @@ export type StudentProfile = {
   firstDiamond?: Diamond | null;
 };
 
-/** A question's field ("diamond" is the reveal screen, which asks nothing). */
-export type ProfileField = "location" | "workAuth" | "place" | "skills" | "diamond" | "interest" | "environment" | "companySize";
+/** A question's field. */
+export type ProfileField = "location" | "workAuth" | "place" | "skills" | "interest" | "environment" | "companySize";
 
 export const emptySkills = (): Record<Side, string[]> => ({ technical: [], creative: [], operational: [], social: [] });
 
@@ -138,7 +138,6 @@ export function checkProfileField(field: ProfileField, p: StudentProfile): strin
 
 /** True once a question has been answered. */
 export function isAnswered(field: ProfileField, p: StudentProfile) {
-  if (field === "diamond") return !!p.diamond;
   return !checkProfileField(field, p);
 }
 
@@ -152,7 +151,7 @@ export function profileProgress(p: StudentProfile) {
   return { done, total: required.length, complete: done === required.length };
 }
 
-/** The profile with its diamond worked out again (after place or skills change). */
-export function withDiamond(p: StudentProfile): StudentProfile {
-  return { ...p, diamond: diamondFrom(p.place, p.skills) };
+/** The profile as the student may see it: the diamond is for the board only. */
+export function forStudent(p: StudentProfile): StudentProfile {
+  return { ...p, diamond: null, firstDiamond: undefined };
 }

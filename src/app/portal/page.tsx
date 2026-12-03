@@ -7,9 +7,7 @@ import { BookingTicket } from "@/components/portal/booking-ticket";
 import { CopyLink } from "@/components/portal/copy-link";
 import { portalCard, portalTitle, ticketButton } from "@/components/portal/ui";
 import { Button } from "@/components/ui/button";
-import { DiamondShape } from "@/components/profile/diamond-card";
 import { profileQuestions, sideOrder } from "@/content/profile";
-import { archetypes } from "@/lib/archetype";
 import { applyLinks } from "@/content/site";
 import { isAnswered, profileProgress, type ProfileField } from "@/lib/profile";
 import { bookingFor, currentStudent, readProfile } from "@/lib/server/portal";
@@ -167,10 +165,8 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
           </Button>
         </div>
         {progress.complete ? (
-          <div className="mt-5 grid items-center gap-5 sm:grid-cols-[180px_1fr]">
-            {profile.diamond && <DiamondShape diamond={profile.diamond} size={180} />}
+          <div className="mt-5">
             <dl className="grid gap-2.5">
-              {profile.diamond && <Tags label="Archetype" values={[archetypes[profile.diamond.archetype].name]} />}
               <Tags label="Most fluent in" values={sideOrder.flatMap((s) => profile.skills[s])} />
               <Tags label="Top 1% interest" values={profile.interest.length ? [profile.interest.join(" → ")] : []} />
             </dl>

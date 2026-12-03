@@ -4,7 +4,6 @@ import * as React from "react";
 
 import { ChipGroup } from "@/components/apply/chip-group";
 import { EnvironmentPicker } from "@/components/portal/environment-picker";
-import { DiamondCard } from "@/components/profile/diamond-card";
 import { InterestDigger } from "@/components/profile/interest-digger";
 import { SkillPicker } from "@/components/profile/skill-picker";
 import { SkillsGrid } from "@/components/profile/skills-grid";
@@ -20,7 +19,7 @@ function standalone(only: string, set: (v: string[]) => void) {
 
 /** Wider card for the questions that need room. */
 export function profileFieldIsWide(field: ProfileField) {
-  return field === "place" || field === "skills" || field === "diamond" || field === "interest";
+  return field === "place" || field === "skills" || field === "interest";
 }
 
 /** True when the question can be left empty, so its button says "Skip". (None can, now.) */
@@ -76,12 +75,6 @@ export function ProfileInput({
           describedBy={describedBy}
           invalid={invalid}
         />
-      );
-    case "diamond":
-      return data.diamond ? (
-        <DiamondCard diamond={data.diamond} reveal className="py-2" />
-      ) : (
-        <p className="py-6 text-center text-[14px] text-muted-foreground">Place yourself on the grid first, and your archetype shows up here.</p>
       );
     case "interest":
       return <InterestDigger value={data.interest} onChange={(v) => set("interest", v)} describedBy={describedBy} invalid={invalid} />;
