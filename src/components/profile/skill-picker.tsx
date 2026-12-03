@@ -7,14 +7,16 @@ import { ChevronDown } from "lucide-react";
 import { ChipGroup } from "@/components/apply/chip-group";
 import { easeOutSoft } from "@/components/motion/easing";
 import { sideOrder, sides, skillsPerSide, type Side } from "@/content/profile";
-import { nearestSides, type Point } from "@/lib/archetype";
+import { DiamondShape } from "@/components/profile/diamond-card";
+import { diamondFrom, nearestSides, type Point } from "@/lib/archetype";
 import { cn } from "@/lib/utils";
 
 /**
- * "What are you most fluent in?": the skills shown come from the two sides
- * of the grid nearest where the student placed themselves, up to three on
- * each, with their own additions. The other sides are folded away for
- * anyone whose skills reach further.
+ * "What are you most fluent in?": the skills shown come from the two
+ * corners of the grid nearest where the student placed themselves, up to
+ * three in each, with their own additions. The other two are folded away
+ * for anyone whose skills reach further. A small diamond above sharpens as
+ * they pick (no archetype name yet: that's the next screen).
  */
 export function SkillPicker({
   place,
@@ -67,8 +69,15 @@ export function SkillPicker({
     </section>
   );
 
+  const preview = React.useMemo(() => diamondFrom(place, value), [place, value]);
+
   return (
     <div>
+      {preview && (
+        <div className="sticky top-2 z-10 -mx-2 -mt-1 mb-3 flex justify-center rounded-b-2xl bg-card py-1 text-foreground shadow-[0_8px_12px_-10px_rgb(var(--shadow-color)/0.25)]" aria-hidden="true">
+          <DiamondShape diamond={preview} size={150} names={false} />
+        </div>
+      )}
       {near.map((s, i) => group(s, i))}
       <button
         type="button"

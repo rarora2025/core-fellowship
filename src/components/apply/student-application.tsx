@@ -168,6 +168,8 @@ export function StudentApplicationForm({ initialEmail = "" }: { initialEmail?: s
   }, []);
 
   function goTo(i: number) {
+    // Each question starts at the top, so a long one never opens halfway down (phones).
+    window.scrollTo({ top: 0 });
     setError(null);
     setPage(([cur]) => [Math.min(Math.max(i, 0), questions.length - 1), i < cur ? -1 : 1]);
   }

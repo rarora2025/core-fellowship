@@ -107,7 +107,7 @@ export function sanitizeProfile(input: unknown, keepFirst = false): StudentProfi
     interest: strings(p.interest, interestLimits.steps, interestLimits.length),
     environment,
     diamond: diamondFrom(place, skills),
-    ...(keepFirst && stored && typeof stored === "object" && typeof stored.archetype === "string" ? { firstDiamond: stored } : {}),
+    ...(keepFirst && stored && typeof stored === "object" && typeof stored.archetype === "string" && stored.shape ? { firstDiamond: stored } : {}),
   };
 }
 

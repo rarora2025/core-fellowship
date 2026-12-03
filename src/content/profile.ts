@@ -18,8 +18,8 @@ export type ProfileQuestion = { field: string; title: string; hint?: string };
 export const profileQuestions: readonly ProfileQuestion[] = [
   { field: "location", title: "Where could you work this summer?" },
   { field: "workAuth", title: "Can you work in the US without sponsorship?" },
-  { field: "place", title: "Where do you sit?", hint: "Drag the dot to the spot that feels most like you. The labels are there to help." },
-  { field: "skills", title: "What are you most fluent in?", hint: "Up to three in each. Add your own if it's missing." },
+  { field: "place", title: "Where do you sit?", hint: "Would you rather work with people or heads-down? Make new things or keep them running? Drag the dot." },
+  { field: "skills", title: "What are you most fluent in?", hint: "Pick what you're actually good at. Up to three in each, and add your own." },
   { field: "diamond", title: "Your archetype" },
   { field: "interest", title: "What's your top 1% interest?", hint: "The thing you know more about than almost anyone around you." },
   { field: "environment", title: "How do you like to work?", hint: "Go with your gut." },
@@ -54,8 +54,8 @@ export const profileOutro = {
 /* ------------------------------------------------------------------ */
 
 /**
- * The grid's four sides. x runs from Social (−1) to Technical (+1),
- * y from Operational (−1) to Creative (+1).
+ * The four skill groups. On the grid each one is a corner (see
+ * `src/lib/archetype.ts`); on the diamond each one is a point.
  */
 export type Side = "technical" | "creative" | "operational" | "social";
 
@@ -125,16 +125,35 @@ export const sideOrder: Side[] = ["technical", "creative", "social", "operationa
 /** Up to this many skills on each side. */
 export const skillsPerSide = 3;
 
+/**
+ * The grid's two either-or questions. x: with people (−1) or heads-down
+ * (+1); y: keeping things running (−1) or making new things (+1).
+ */
+export const gridAxes = {
+  left: "With people",
+  right: "Heads-down",
+  top: "Making new things",
+  bottom: "Keeping things running",
+};
+
+/** Which skill group sits in each corner of the grid. */
+export const gridCorners: { side: Side; corner: "tl" | "tr" | "bl" | "br" }[] = [
+  { side: "creative", corner: "tl" },
+  { side: "technical", corner: "tr" },
+  { side: "social", corner: "bl" },
+  { side: "operational", corner: "br" },
+];
+
 /** Landmarks on the grid, so placing yourself is quick. */
 export const referencePoints: { x: number; y: number; label: string }[] = [
-  { x: 0.8, y: 0, label: "Backend engineer" },
-  { x: 0.58, y: 0.58, label: "Full-stack dev" },
-  { x: 0, y: 0.8, label: "Designer" },
-  { x: -0.58, y: 0.58, label: "Content creator" },
-  { x: -0.8, y: 0, label: "Salesperson" },
-  { x: -0.58, y: -0.58, label: "Partnerships" },
-  { x: 0, y: -0.8, label: "Operations" },
-  { x: 0.58, y: -0.58, label: "Financial analyst" },
+  { x: 0.5, y: 0.5, label: "Backend engineer" },
+  { x: 0, y: 0.72, label: "Full-stack dev" },
+  { x: -0.5, y: 0.5, label: "Designer" },
+  { x: -0.8, y: 0, label: "Content creator" },
+  { x: -0.5, y: -0.5, label: "Salesperson" },
+  { x: 0, y: -0.72, label: "Biz dev" },
+  { x: 0.5, y: -0.5, label: "Operations" },
+  { x: 0.8, y: 0, label: "Financial analyst" },
 ];
 
 /** Each pair is a three-way choice: left, either, right. */

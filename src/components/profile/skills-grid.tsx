@@ -4,7 +4,7 @@ import * as React from "react";
 import { motion, useReducedMotion } from "framer-motion";
 
 import { easeOutSoft } from "@/components/motion/easing";
-import { referencePoints, sides } from "@/content/profile";
+import { gridAxes, gridCorners, referencePoints, sides } from "@/content/profile";
 import { clamp, type Point } from "@/lib/archetype";
 import { cn } from "@/lib/utils";
 
@@ -16,9 +16,10 @@ function nearestLandmark(p: Point) {
 }
 
 /**
- * The skills grid: a square with Creative at the top, Technical on the
- * right, Operational at the bottom and Social on the left. Tap or drag to
- * place your dot; arrow keys nudge it. Landmarks help you get your bearings.
+ * The grid: two either-or questions (with people or heads-down; making new
+ * things or keeping them running), with the four skill groups in its
+ * corners. Tap or drag to place your dot; arrow keys nudge it. Landmarks
+ * help you get your bearings.
  */
 export function SkillsGrid({
   value,
@@ -59,15 +60,19 @@ export function SkillsGrid({
   }
 
   const near = value ? nearestLandmark(value) : null;
+  // The corner they lean toward lights up (none while they're near the middle).
+  const nearCorner = value && Math.max(Math.abs(value.x), Math.abs(value.y)) > 0.2
+    ? gridCorners.find((c) => (c.corner[1] === "r") === value.x >= 0 && (c.corner[0] === "t") === value.y >= 0)?.side
+    : undefined;
   const sideLabel = "pointer-events-none absolute text-[12px] font-semibold uppercase tracking-[0.08em] text-brand-deep";
 
   return (
     <div className="flex flex-col items-center gap-3">
       <div className="relative w-full max-w-[440px] px-7 py-7 sm:px-9">
-        <span className={cn(sideLabel, "left-1/2 top-0 -translate-x-1/2")}>{sides.creative.label}</span>
-        <span className={cn(sideLabel, "bottom-0 left-1/2 -translate-x-1/2")}>{sides.operational.label}</span>
-        <span className={cn(sideLabel, "right-0 top-1/2 -translate-y-1/2 translate-x-[38%] rotate-90")}>{sides.technical.label}</span>
-        <span className={cn(sideLabel, "left-0 top-1/2 -translate-x-[38%] -translate-y-1/2 -rotate-90")}>{sides.social.label}</span>
+        <span className={cn(sideLabel, "left-1/2 top-0 -translate-x-1/2 whitespace-nowrap")}>{gridAxes.top}</span>
+        <span className={cn(sideLabel, "bottom-0 left-1/2 -translate-x-1/2 whitespace-nowrap")}>{gridAxes.bottom}</span>
+        <span className={cn(sideLabel, "right-0 top-1/2 origin-center -translate-y-1/2 translate-x-[calc(50%-10px)] rotate-90 whitespace-nowrap")}>{gridAxes.right}</span>
+        <span className={cn(sideLabel, "left-0 top-1/2 origin-center -translate-x-[calc(50%-10px)] -translate-y-1/2 -rotate-90 whitespace-nowrap")}>{gridAxes.left}</span>
 
         <div
           ref={box}
@@ -106,6 +111,25 @@ export function SkillsGrid({
             <line x1="50" y1="0" x2="50" y2="100" stroke="var(--cta)" strokeOpacity="0.45" strokeWidth="0.4" strokeDasharray="1.2 1.4" />
             <line x1="0" y1="50" x2="100" y2="50" stroke="var(--cta)" strokeOpacity="0.45" strokeWidth="0.4" strokeDasharray="1.2 1.4" />
           </svg>
+
+          {/* The four skill groups, one in each corner */}
+          {gridCorners.map(({ side, corner }) => {
+            const on = nearCorner === side;
+            return (
+              <span
+                key={side}
+                aria-hidden="true"
+                className={cn(
+                  "pointer-events-none absolute rounded-full px-2 py-0.5 text-[11px] sm:px-2.5 font-semibold transition-colors duration-300 sm:text-[12.5px]",
+                  corner[0] === "t" ? "top-2" : "bottom-2",
+                  corner[1] === "l" ? "left-2" : "right-2",
+                  on ? "bg-cta text-white" : "bg-cta/12 text-brand-deep dark:bg-cta/20 dark:text-foreground"
+                )}
+              >
+                {sides[side].label}
+              </span>
+            );
+          })}
 
           {/* Landmarks */}
           {referencePoints.map((r) => {

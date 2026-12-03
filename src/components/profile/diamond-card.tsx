@@ -28,10 +28,29 @@ function inDiamond(x: number, y: number) {
 const S = 100; // half-size of the drawing
 const at = (x: number, y: number) => ({ cx: S + x * S, cy: S - y * S });
 
-export function DiamondShape({ diamond, size = 260, reveal = false }: { diamond: Diamond; size?: number; reveal?: boolean }) {
+/** The diamond's filled shape: each point reaches out as far as that group is strong. */
+function shapePoints(d: Diamond, grow = 1) {
+  const s = d.shape ?? { creative: 0.5, technical: 0.5, operational: 0.5, social: 0.5 };
+  const pts = [at(0, s.creative * grow), at(s.technical * grow, 0), at(0, -s.operational * grow), at(-s.social * grow, 0)];
+  return pts.map((p) => `${p.cx},${p.cy}`).join(" ");
+}
+
+export function DiamondShape({
+  diamond,
+  size = 260,
+  reveal = false,
+  names = true,
+}: {
+  diamond: Diamond;
+  size?: number;
+  reveal?: boolean;
+  /** Show the archetype names round the diamond (off for the live preview while picking skills). */
+  names?: boolean;
+}) {
   const reduce = !!useReducedMotion();
   const dot = inDiamond(diamond.x, diamond.y);
   const pos = at(dot.x, dot.y);
+  const from = reveal && !reduce;
   return (
     <svg viewBox="-34 -22 268 244" width={size} height={size} className="max-w-full overflow-visible" role="img" aria-label={`${archetypes[diamond.archetype].name} on the diamond`}>
       <defs>
@@ -41,16 +60,26 @@ export function DiamondShape({ diamond, size = 260, reveal = false }: { diamond:
         </radialGradient>
       </defs>
       <polygon points={`${S},0 ${2 * S},${S} ${S},${2 * S} 0,${S}`} fill="url(#diamond-glow)" stroke="var(--cta)" strokeWidth="1.6" />
-      <polygon points={`${S},${S * 0.5} ${S * 1.5},${S} ${S},${S * 1.5} ${S * 0.5},${S}`} fill="none" stroke="var(--cta)" strokeOpacity="0.25" strokeWidth="1" />
+      <motion.polygon
+        initial={from ? { points: shapePoints(diamond, 0.05) } : false}
+        animate={{ points: shapePoints(diamond) }}
+        transition={{ duration: from ? 0.9 : 0.45, ease: easeOutSoft, delay: from ? 0.15 : 0 }}
+        fill="var(--cta)"
+        fillOpacity="0.2"
+        stroke="var(--cta)"
+        strokeOpacity="0.7"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
       <line x1={S} y1="0" x2={S} y2={2 * S} stroke="var(--cta)" strokeOpacity="0.25" strokeDasharray="3 4" />
       <line x1="0" y1={S} x2={2 * S} y2={S} stroke="var(--cta)" strokeOpacity="0.25" strokeDasharray="3 4" />
 
-      <text x={S} y="-8" textAnchor="middle" fontSize="11" fontWeight="600" fill="currentColor">{sides.creative.label}</text>
-      <text x={2 * S + 6} y={S + 4} textAnchor="start" fontSize="11" fontWeight="600" fill="currentColor">{sides.technical.label}</text>
-      <text x={S} y={2 * S + 16} textAnchor="middle" fontSize="11" fontWeight="600" fill="currentColor">{sides.operational.label}</text>
-      <text x="-6" y={S + 4} textAnchor="end" fontSize="11" fontWeight="600" fill="currentColor">{sides.social.label}</text>
+      <text x={S} y={names ? -8 : -10} textAnchor="middle" fontSize={names ? 11 : 17} fontWeight="600" fill="currentColor">{sides.creative.label}</text>
+      <text x={2 * S + 6} y={S + 4} textAnchor="start" fontSize={names ? 11 : 17} fontWeight="600" fill="currentColor">{sides.technical.label}</text>
+      <text x={S} y={2 * S + (names ? 16 : 22)} textAnchor="middle" fontSize={names ? 11 : 17} fontWeight="600" fill="currentColor">{sides.operational.label}</text>
+      <text x="-6" y={S + 4} textAnchor="end" fontSize={names ? 11 : 17} fontWeight="600" fill="currentColor">{sides.social.label}</text>
 
-      {RING.map((r) => {
+      {names && RING.map((r) => {
         const p = at(r.x * 0.82, r.y * 0.82);
         const on = r.key === diamond.archetype;
         return (
@@ -74,9 +103,9 @@ export function DiamondShape({ diamond, size = 260, reveal = false }: { diamond:
         fill="var(--cta)"
         stroke="white"
         strokeWidth="2.5"
-        initial={reveal && !reduce ? { cx: S, cy: S, scale: 0.3 } : false}
+        initial={from ? { cx: S, cy: S, scale: 0.3 } : false}
         animate={{ cx: pos.cx, cy: pos.cy, scale: 1 }}
-        transition={{ duration: 0.9, ease: easeOutSoft, delay: reveal ? 0.25 : 0 }}
+        transition={{ duration: from ? 0.9 : 0.45, ease: easeOutSoft, delay: from ? 0.25 : 0 }}
       />
     </svg>
   );
