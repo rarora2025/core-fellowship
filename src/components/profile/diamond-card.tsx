@@ -1,24 +1,11 @@
 "use client";
 
-import * as React from "react";
 import { motion, useReducedMotion } from "framer-motion";
 
 import { easeOutSoft } from "@/components/motion/easing";
 import { sides } from "@/content/profile";
-import { archetypes, type ArchetypeKey, type Diamond } from "@/lib/archetype";
+import { archetypes, type Diamond } from "@/lib/archetype";
 import { cn } from "@/lib/utils";
-
-/** The archetype names, placed round the diamond (Creative up). */
-const RING: { key: ArchetypeKey; x: number; y: number }[] = [
-  { key: "engineer", x: 0.7, y: 0 },
-  { key: "builder", x: 0.44, y: 0.44 },
-  { key: "artist", x: 0, y: 0.7 },
-  { key: "storyteller", x: -0.44, y: 0.44 },
-  { key: "connector", x: -0.7, y: 0 },
-  { key: "dealmaker", x: -0.44, y: -0.44 },
-  { key: "operator", x: 0, y: -0.7 },
-  { key: "analyst", x: 0.44, y: -0.44 },
-];
 
 /** Keep the dot inside the diamond (|x| + |y| ≤ 1). */
 function inDiamond(x: number, y: number) {
@@ -38,32 +25,13 @@ function cornersOf(d: Diamond, grow = 1): Corners {
 }
 
 const pts = (...ps: { cx: number; cy: number }[]) => ps.map((p) => `${p.cx},${p.cy}`).join(" ");
-const C = { cx: S, cy: S };
-
-/** The gem's four facets (top-left lightest, bottom-right darkest), and its outline. */
-const FACETS: { key: string; of: (c: Corners) => string; color: string }[] = [
-  { key: "tl", of: (c) => pts(C, c.l, c.t), color: "#c4b5fd" },
-  { key: "tr", of: (c) => pts(C, c.t, c.r), color: "#a78bfa" },
-  { key: "bl", of: (c) => pts(C, c.b, c.l), color: "#7c3aed" },
-  { key: "br", of: (c) => pts(C, c.r, c.b), color: "#5b21b6" },
-];
 const outline = (c: Corners) => pts(c.t, c.r, c.b, c.l);
+const ACCENT = "#7c3aed";
 
-/** The same corners, pulled toward the middle (k = how much of the way out they stay). */
-const towardCentre = (c: Corners, k: number): Corners => {
-  const pull = (p: { cx: number; cy: number }) => ({ cx: S + (p.cx - S) * k, cy: S + (p.cy - S) * k });
-  return { t: pull(c.t), r: pull(c.r), b: pull(c.b), l: pull(c.l) };
-};
-
-/** A small four-pointed star in the middle of the top-left facet. */
-function sparkle(c: Corners) {
-  const x = (S + c.l.cx + c.t.cx) / 3;
-  const y = (S + c.l.cy + c.t.cy) / 3;
-  const r = 5.5;
-  const w = 1.3;
-  return `M${x},${y - r} Q${x + w},${y - w} ${x + r},${y} Q${x + w},${y + w} ${x},${y + r} Q${x - w},${y + w} ${x - r},${y} Q${x - w},${y - w} ${x},${y - r}Z`;
-}
-
+/**
+ * The diamond, drawn plainly: a hairline frame, one flat shape for how strong
+ * each group is, and a dot for where the person sits.
+ */
 export function DiamondShape({
   diamond,
   size = 260,
@@ -73,157 +41,85 @@ export function DiamondShape({
   diamond: Diamond;
   size?: number;
   reveal?: boolean;
-  /** Show the archetype names round the diamond. */
+  /** Show each group's strength under its name. */
   names?: boolean;
 }) {
   const reduce = !!useReducedMotion();
-  const id = React.useId().replace(/:/g, "");
   const dot = inDiamond(diamond.x, diamond.y);
   const pos = at(dot.x, dot.y);
   const from = reveal && !reduce;
-  const start = cornersOf(diamond, 0.05);
   const end = cornersOf(diamond);
+  const start = cornersOf(diamond, 0.05);
   const grow = { duration: from ? 0.9 : 0.45, ease: easeOutSoft, delay: from ? 0.15 : 0 };
   const frame = (k: number) => pts(at(0, k), at(k, 0), at(0, -k), at(-k, 0));
-  const side = names ? 10.5 : 16;
+  const strength = diamond.shape ?? { creative: 0.5, technical: 0.5, operational: 0.5, social: 0.5 };
+  const label = (side: keyof typeof sides, x: number, y: number, anchor: "start" | "middle" | "end") => (
+    <text x={x} y={y} textAnchor={anchor} className="fill-muted-foreground" fontSize="15" fontWeight="500">
+      {sides[side].label}
+      {names && (
+        <tspan className="fill-foreground" fontWeight="600" dx="6">
+          {Math.round(strength[side] * 100)}
+        </tspan>
+      )}
+    </text>
+  );
 
   return (
     <svg
-      viewBox="-34 -22 268 244"
+      viewBox="-92 -30 384 262"
       width={size}
-      height={size}
+      height={(size * 262) / 384}
       className="max-w-full overflow-visible"
       role="img"
       aria-label={`${archetypes[diamond.archetype].name} on the diamond`}
     >
-      <defs>
-        <radialGradient id={`${id}-field`}>
-          <stop offset="0" stopColor="#8b5cf6" stopOpacity="0.16" />
-          <stop offset="0.7" stopColor="#8b5cf6" stopOpacity="0.05" />
-          <stop offset="1" stopColor="#8b5cf6" stopOpacity="0" />
-        </radialGradient>
-        <filter id={`${id}-glow`} x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="9" />
-        </filter>
-        <linearGradient id={`${id}-edge`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#a78bfa" />
-          <stop offset="1" stopColor="#e879f9" />
-        </linearGradient>
-        <radialGradient id={`${id}-halo`}>
-          <stop offset="0" stopColor="#ffffff" stopOpacity="0.9" />
-          <stop offset="0.45" stopColor="#c4b5fd" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#8b5cf6" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-
-      {/* The field: the outer frame, two faint rings inside it, and the axes */}
-      <polygon points={frame(1)} fill={`url(#${id}-field)`} stroke={`url(#${id}-edge)`} strokeOpacity="0.8" strokeWidth="1.4" strokeLinejoin="round" />
-      {[0.66, 0.33].map((k) => (
-        <polygon key={k} points={frame(k)} fill="none" stroke="#8b5cf6" strokeOpacity="0.18" strokeWidth="1" strokeLinejoin="round" />
-      ))}
-      <line x1={S} y1="0" x2={S} y2={2 * S} stroke="#8b5cf6" strokeOpacity="0.14" />
-      <line x1="0" y1={S} x2={2 * S} y2={S} stroke="#8b5cf6" strokeOpacity="0.14" />
-
-      {/* The archetypes round the field, behind the gem */}
-      {names &&
-        RING.map((r) => {
-          const p = at(r.x * 0.82, r.y * 0.82);
-          const on = r.key === diamond.archetype;
-          return on ? null : (
-            <text key={r.key} x={p.cx} y={p.cy + 3} textAnchor="middle" fontSize={9} fontWeight={500} fill="currentColor" fillOpacity={0.4}>
-              {archetypes[r.key].name}
-            </text>
-          );
-        })}
-
-      {/* The gem: a soft glow, four facets, a bright outline */}
-      <motion.polygon
-        initial={from ? { points: outline(start) } : false}
-        animate={{ points: outline(end) }}
-        transition={grow}
-        fill="#8b5cf6"
-        fillOpacity="0.55"
-        filter={`url(#${id}-glow)`}
-      />
-      {FACETS.map((f) => (
-        <motion.polygon
-          key={f.key}
-          initial={from ? { points: f.of(start) } : false}
-          animate={{ points: f.of(end) }}
-          transition={grow}
-          fill={f.color}
-          fillOpacity="0.92"
-          stroke="#ede9fe"
-          strokeOpacity="0.55"
-          strokeWidth="0.8"
-          strokeLinejoin="round"
-        />
-      ))}
-      <motion.polygon
-        initial={from ? { points: outline(start) } : false}
-        animate={{ points: outline(end) }}
-        transition={grow}
-        fill="none"
-        stroke={`url(#${id}-edge)`}
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-      {/* The table: a lighter facet in the middle, like a cut stone */}
-      <motion.polygon
-        initial={from ? { points: outline(towardCentre(start, 0.42)) } : false}
-        animate={{ points: outline(towardCentre(end, 0.42)) }}
-        transition={grow}
-        fill="#ffffff"
-        fillOpacity="0.16"
-        stroke="#f5f3ff"
-        strokeOpacity="0.6"
-        strokeWidth="0.8"
-        strokeLinejoin="round"
-      />
-      {/* A sparkle on the top-left facet */}
-      <motion.path
-        d={sparkle(end)}
-        fill="#ffffff"
-        initial={from ? { opacity: 0 } : false}
-        animate={reduce ? { opacity: 0.9 } : { opacity: [0.35, 1, 0.35] }}
-        transition={reduce ? undefined : { duration: 2.8, repeat: Infinity, ease: "easeInOut", delay: from ? 1 : 0 }}
-      />
-
-      {/* The four groups, round the outside */}
-      <g className="fill-violet-700 dark:fill-violet-300" fontSize={side} fontWeight="700" letterSpacing="0.08em">
-        <text x={S} y={names ? -8 : -10} textAnchor="middle">{sides.creative.label.toUpperCase()}</text>
-        <text x={2 * S + 7} y={S + side / 3} textAnchor="start">{sides.technical.label.toUpperCase()}</text>
-        <text x={S} y={2 * S + (names ? 16 : 21)} textAnchor="middle">{sides.operational.label.toUpperCase()}</text>
-        <text x="-7" y={S + side / 3} textAnchor="end">{sides.social.label.toUpperCase()}</text>
+      {/* The frame: the outline, two quiet rings and the axes, all hairlines */}
+      <g fill="none" stroke="currentColor" strokeLinejoin="round" className="text-border">
+        <polygon points={frame(1)} strokeWidth="1" />
+        <polygon points={frame(2 / 3)} strokeWidth="0.75" strokeDasharray="2 3" />
+        <polygon points={frame(1 / 3)} strokeWidth="0.75" strokeDasharray="2 3" />
+        <line x1={S} y1="0" x2={S} y2={2 * S} strokeWidth="0.75" />
+        <line x1="0" y1={S} x2={2 * S} y2={S} strokeWidth="0.75" />
       </g>
 
-      {/* Their dot: white, with a halo */}
-      <motion.g
-        initial={from ? { x: 0, y: 0, scale: 0.3 } : false}
-        animate={{ x: pos.cx - S, y: pos.cy - S, scale: 1 }}
-        transition={{ duration: from ? 0.9 : 0.45, ease: easeOutSoft, delay: from ? 0.25 : 0 }}
-      >
-        <circle cx={S} cy={S} r="15" fill={`url(#${id}-halo)`} />
-        <circle cx={S} cy={S} r="6" fill="#ffffff" stroke="#6d28d9" strokeWidth="2.5" />
-      </motion.g>
+      {/* How strong each group is */}
+      <motion.polygon
+        initial={from ? { points: outline(start) } : false}
+        animate={{ points: outline(end) }}
+        transition={grow}
+        fill={ACCENT}
+        fillOpacity="0.14"
+        stroke={ACCENT}
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      {(["t", "r", "b", "l"] as const).map((k) => (
+        <motion.circle
+          key={k}
+          r="2.25"
+          fill={ACCENT}
+          initial={from ? { cx: start[k].cx, cy: start[k].cy } : false}
+          animate={{ cx: end[k].cx, cy: end[k].cy }}
+          transition={grow}
+        />
+      ))}
 
-      {/* Their archetype's name, in a pill above their dot */}
-      {names && (
-        <g transform={`translate(${pos.cx} ${pos.cy - 20})`}>
-          <rect
-            x={-(archetypes[diamond.archetype].name.length * 3.4 + 9)}
-            y="-9"
-            width={archetypes[diamond.archetype].name.length * 6.8 + 18}
-            height="17"
-            rx="8.5"
-            fill="#4c1d95"
-            fillOpacity="0.92"
-          />
-          <text y="3.5" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#ffffff">
-            {archetypes[diamond.archetype].name}
-          </text>
-        </g>
-      )}
+      {/* The four groups */}
+      {label("creative", S, -11, "middle")}
+      {label("technical", 2 * S + 10, S + 5, "start")}
+      {label("operational", S, 2 * S + 22, "middle")}
+      {label("social", -10, S + 5, "end")}
+
+      {/* Where they sit */}
+      <motion.circle
+        r="4.5"
+        fill={ACCENT}
+        stroke="var(--card, #fff)"
+        strokeWidth="2"
+        initial={from ? { cx: S, cy: S, opacity: 0 } : false}
+        animate={{ cx: pos.cx, cy: pos.cy, opacity: 1 }}
+        transition={{ duration: from ? 0.9 : 0.45, ease: easeOutSoft, delay: from ? 0.25 : 0 }}
+      />
     </svg>
   );
 }
@@ -243,12 +139,12 @@ export function DiamondCard({ diamond, reveal = false, className }: { diamond: D
       >
         <p className="font-display text-[clamp(1.7rem,1.3rem+1.6vw,2.3rem)] font-bold leading-tight tracking-[-0.02em]">
           {diamond.archetype === "allrounder" ? "You're an " : "You're a "}
-          <span className="text-violet-600 dark:text-violet-300">{a.name}</span>.
+          <span>{a.name}</span>.
         </p>
         <p className="mt-1.5 text-[15px] text-muted-foreground">{a.line}</p>
         <p className="mt-3 flex flex-wrap justify-center gap-1.5">
           {a.roles.map((r) => (
-            <span key={r} className="rounded-full bg-violet-500/12 px-2.5 py-0.5 text-[13px] text-violet-800 dark:bg-violet-400/20 dark:text-violet-100">
+            <span key={r} className="rounded-full border border-border px-2.5 py-0.5 text-[13px] text-muted-foreground">
               {r}
             </span>
           ))}

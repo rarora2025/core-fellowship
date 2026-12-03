@@ -254,10 +254,10 @@ function Person({ a, onClose }: { a: Applicant; onClose: () => void }) {
           {p.diamond && (
             <section className="grid gap-3">
               <h3 className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Archetype</h3>
-              <div className="grid items-center gap-4 sm:grid-cols-[200px_1fr]">
-                <DiamondShape diamond={p.diamond} size={200} />
+              <div className="grid items-center gap-x-8 gap-y-4 sm:grid-cols-[300px_1fr]">
+                <DiamondShape diamond={p.diamond} size={300} />
                 <div className="min-w-0">
-                  <p className="font-display text-[22px] font-bold tracking-[-0.02em] text-brand-logo">{archetypes[p.diamond.archetype].name}</p>
+                  <p className="text-[20px] font-semibold tracking-[-0.01em] text-foreground">{archetypes[p.diamond.archetype].name}</p>
                   <p className="mt-1 text-[14px] text-muted-foreground">{archetypes[p.diamond.archetype].line}</p>
                   {p.diamond.mismatch && p.diamond.skills && (
                     <p className="mt-3 rounded-xl bg-amber-500/10 px-3 py-2 text-[13.5px] text-amber-800 dark:text-amber-200">
