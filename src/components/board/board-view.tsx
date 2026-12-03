@@ -257,8 +257,24 @@ function InterviewSection({ notes, onNotes, ready }: { notes: InterviewNotes; on
     );
   return (
     <section className="grid gap-4">
-      <h3 className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Interview</h3>
-      <div role="radiogroup" aria-label="Decision" className="flex flex-wrap gap-1.5">
+      <h3 className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Interview notes</h3>
+      {interviewPrompts.map(({ key, label, hint }) => (
+        <label key={key} className="grid gap-1.5">
+          <span className="text-[14px] font-medium">{label}</span>
+          <textarea rows={2} value={notes[key]} onChange={(e) => set(key, e.target.value)} placeholder={hint} className={noteBox} />
+        </label>
+      ))}
+      <label className="grid gap-1.5">
+        <span className="text-[14px] font-medium">Notes</span>
+        <textarea rows={5} value={notes.notes} onChange={(e) => set("notes", e.target.value)} placeholder="Anything else worth remembering" className={noteBox} />
+      </label>
+      <label className="grid gap-1.5">
+        <span className="text-[14px] font-medium">Granola summary</span>
+        <textarea rows={3} value={notes.granola} onChange={(e) => set("granola", e.target.value)} placeholder="Paste the Granola notes or their link here after the interview" className={noteBox} />
+      </label>
+      <div className="grid gap-1.5">
+        <span className="text-[14px] font-medium">After the interview</span>
+        <div role="radiogroup" aria-label="Decision" className="flex flex-wrap gap-1.5">
         {decisions.map((d) => {
           const on = notes.decision === d.key;
           return (
@@ -282,20 +298,7 @@ function InterviewSection({ notes, onNotes, ready }: { notes: InterviewNotes; on
           );
         })}
       </div>
-      {interviewPrompts.map(({ key, label, hint }) => (
-        <label key={key} className="grid gap-1.5">
-          <span className="text-[14px] font-medium">{label}</span>
-          <textarea rows={2} value={notes[key]} onChange={(e) => set(key, e.target.value)} placeholder={hint} className={noteBox} />
-        </label>
-      ))}
-      <label className="grid gap-1.5">
-        <span className="text-[14px] font-medium">Notes</span>
-        <textarea rows={5} value={notes.notes} onChange={(e) => set("notes", e.target.value)} placeholder="Anything else worth remembering" className={noteBox} />
-      </label>
-      <label className="grid gap-1.5">
-        <span className="text-[14px] font-medium">Granola summary</span>
-        <textarea rows={3} value={notes.granola} onChange={(e) => set("granola", e.target.value)} placeholder="Paste the Granola notes or their link here after the interview" className={noteBox} />
-      </label>
+      </div>
     </section>
   );
 }
@@ -416,6 +419,7 @@ function Person({
         </div>
 
         <div className="grid gap-7 px-6 py-7 sm:px-8">
+          <InterviewSection notes={notes} onNotes={onNotes} ready={notesReady} />
           {shown && (
             <section className="grid gap-3">
               <h3 className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Archetype</h3>
@@ -486,7 +490,6 @@ function Person({
               )}
             </section>
           )}
-          <InterviewSection notes={notes} onNotes={onNotes} ready={notesReady} />
           <Section title="Most fluent in">
             {sideOrder.map((side) => (
               <Row key={side} label={sides[side].label} values={p.skills[side]} />
