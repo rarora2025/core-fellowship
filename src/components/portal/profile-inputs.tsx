@@ -77,7 +77,16 @@ export function ProfileInput({
         />
       );
     case "interest":
-      return <InterestDigger value={data.interest} onChange={(v) => set("interest", v)} describedBy={describedBy} invalid={invalid} />;
+      return (
+        <InterestDigger
+          value={data.interest}
+          level={data.interestLevel}
+          onChange={(v) => set("interest", v)}
+          onLevel={(l) => set("interestLevel", l)}
+          describedBy={describedBy}
+          invalid={invalid}
+        />
+      );
     case "environment":
       return <EnvironmentPicker value={data.environment} onChange={(v) => set("environment", v)} describedBy={describedBy} />;
   }

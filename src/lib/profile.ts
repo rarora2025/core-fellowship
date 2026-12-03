@@ -5,6 +5,8 @@
 import {
   companySizeOptions,
   environmentPairs,
+  DEEP_CUT,
+  interestDepth,
   interestLimits,
   locationOptions,
   profileQuestions,
@@ -29,6 +31,11 @@ export type StudentProfile = {
   skills: Record<Side, string[]>;
   /** Their top 1% interest, from broad to deep cut: ["NFL", "animation", "Krillion"]. */
   interest: string[];
+  /**
+   * How niche it is (an index into `interestDepth`): judged by the AI when
+   * it's on, otherwise one level a step.
+   */
+  interestLevel: number;
   environment: Partial<Record<EnvironmentKey, EnvironmentChoice>>;
   /** Worked out from place and skills, never taken from the browser. */
   diamond: Diamond | null;
@@ -51,6 +58,7 @@ export const emptyProfile: StudentProfile = {
   place: null,
   skills: emptySkills(),
   interest: [],
+  interestLevel: 0,
   environment: {},
   diamond: null,
 };
@@ -97,6 +105,7 @@ export function sanitizeProfile(input: unknown, keepFirst = false): StudentProfi
   const skills = emptySkills();
   for (const side of sideOrder) skills[side] = strings(rawSkills[side], skillsPerSide);
   const place = point(p.place);
+  const interest = strings(p.interest, interestLimits.steps, interestLimits.length);
   const stored = p.firstDiamond as Diamond | null | undefined;
   return {
     location: strings(p.location, 3).filter((a) => locationOptions.includes(a)),
@@ -104,12 +113,23 @@ export function sanitizeProfile(input: unknown, keepFirst = false): StudentProfi
     companySize: strings(p.companySize, 4).filter((a) => companySizeOptions.includes(a)),
     place,
     skills,
-    interest: strings(p.interest, interestLimits.steps, interestLimits.length),
+    interest,
+    interestLevel: interest.length
+      ? typeof p.interestLevel === "number" && Number.isInteger(p.interestLevel)
+        ? Math.max(0, Math.min(interestDepth.length - 1, p.interestLevel))
+        : levelByCount(interest.length)
+      : 0,
     environment,
     diamond: diamondFrom(place, skills),
     ...(keepFirst && stored && typeof stored === "object" && typeof stored.archetype === "string" && stored.shape ? { firstDiamond: stored } : {}),
   };
 }
+
+/** Without the AI, each step is one level deeper. */
+export const levelByCount = (steps: number) => Math.max(0, Math.min(interestDepth.length - 1, steps - 1));
+
+/** A Deep cut moves on; so does anyone who has gone four steps, whatever the AI says. */
+export const mayMoveOn = (steps: number, level: number) => level >= DEEP_CUT || steps >= 4;
 
 export const skillCount = (p: StudentProfile) => sideOrder.reduce((n, s) => n + p.skills[s].length, 0);
 
@@ -126,7 +146,8 @@ export function checkProfileField(field: ProfileField, p: StudentProfile): strin
     case "skills":
       return skillCount(p) ? undefined : "Pick at least one skill.";
     case "interest":
-      return p.interest.length ? undefined : "Type one thing you're really into.";
+      if (!p.interest.length) return "Type one thing you're really into.";
+      return mayMoveOn(p.interest.length, p.interestLevel) ? undefined : "Not niche enough yet. Go one level deeper.";
     case "environment":
       return environmentPairs.every(({ key }) => p.environment[key])
         ? undefined

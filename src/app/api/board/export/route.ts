@@ -1,4 +1,4 @@
-import { environmentPairs } from "@/content/profile";
+import { environmentPairs, interestDepth } from "@/content/profile";
 import { archetypes } from "@/lib/archetype";
 import { formatSlot, placeOf } from "@/lib/interviews";
 import { loadApplicants, onBoard } from "@/lib/server/board";
@@ -14,7 +14,7 @@ export async function GET() {
   const people = await loadApplicants();
   const header = [
     "Name", "Email", "Grad year", "Major", "Archetype", "Archetype when they applied", "Placement and skills disagree",
-    "Technical", "Creative", "Operational", "Social", "Top 1% interest",
+    "Technical", "Creative", "Operational", "Social", "Top 1% interest", "How niche",
     "Where they can work", "Work authorization", "How they like to work", "Company size", "LinkedIn", "Links",
     "Interview", "Interview place", "Applied",
   ];
@@ -26,6 +26,7 @@ export async function GET() {
     p.profile.skills.technical.join("; "), p.profile.skills.creative.join("; "),
     p.profile.skills.operational.join("; "), p.profile.skills.social.join("; "),
     p.profile.interest.join(" → "),
+    p.profile.interest.length ? interestDepth[p.profile.interestLevel] : "",
     p.profile.location.join("; "), p.profile.workAuth.join(""),
     environmentPairs
       .map(({ key, left, right }) => {

@@ -8,7 +8,7 @@ import { CoreBulb } from "@/components/brand/core-bulb";
 import { Input } from "@/components/ui/input";
 import { easeOutSoft } from "@/components/motion/easing";
 import { portalCard } from "@/components/portal/ui";
-import { environmentPairs, sideOrder, sides } from "@/content/profile";
+import { environmentPairs, interestDepth, sideOrder, sides } from "@/content/profile";
 import { archetypeAt, archetypes } from "@/lib/archetype";
 import { DiamondShape } from "@/components/profile/diamond-card";
 import { dayParts, formatDay, formatRange, formatShortDay, formatTime, placeOf } from "@/lib/interviews";
@@ -283,6 +283,7 @@ function Person({ a, onClose }: { a: Applicant; onClose: () => void }) {
                     <span className={i === p.interest.length - 1 ? "rounded-full bg-cta px-2.5 py-0.5 text-[13px] font-medium text-white" : chip}>{v}</span>
                   </span>
                 ))}
+                <span className="ml-1 text-[12.5px] text-muted-foreground">{interestDepth[p.interestLevel]}</span>
               </div>
             </Section>
           )}
