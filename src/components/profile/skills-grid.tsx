@@ -9,6 +9,8 @@ import { clamp, type Point } from "@/lib/archetype";
 import { cn } from "@/lib/utils";
 
 /** Grid coordinates (−1…1, Creative up) → percentages for CSS. */
+const pctX = (x: number) => ((x + 1) / 2) * 100;
+const pctY = (y: number) => ((1 - y) / 2) * 100;
 const toPct = (p: Point) => ({ left: `${((p.x + 1) / 2) * 100}%`, top: `${((1 - p.y) / 2) * 100}%` });
 
 function nearestLandmark(p: Point) {
@@ -108,8 +110,19 @@ export function SkillsGrid({
                 <line x1="0" y1={v} x2="100" y2={v} stroke="currentColor" className="text-border" strokeWidth="0.3" />
               </React.Fragment>
             ))}
-            <line x1="50" y1="0" x2="50" y2="100" stroke="var(--cta)" strokeOpacity="0.45" strokeWidth="0.4" strokeDasharray="1.2 1.4" />
-            <line x1="0" y1="50" x2="100" y2="50" stroke="var(--cta)" strokeOpacity="0.45" strokeWidth="0.4" strokeDasharray="1.2 1.4" />
+            {/* The two spectrums, each running between its two extremes */}
+            <line x1="50" y1="3.5" x2="50" y2="96.5" stroke="var(--cta)" strokeOpacity="0.6" strokeWidth="0.55" />
+            <line x1="3.5" y1="50" x2="96.5" y2="50" stroke="var(--cta)" strokeOpacity="0.6" strokeWidth="0.55" />
+            <path d="M50,1 L47.6,5 L52.4,5 Z M50,99 L47.6,95 L52.4,95 Z M1,50 L5,47.6 L5,52.4 Z M99,50 L95,47.6 L95,52.4 Z" fill="var(--cta)" fillOpacity="0.75" />
+            {/* Where they sit on each spectrum */}
+            {value && (
+              <>
+                <line x1={pctX(value.x)} y1={pctY(value.y)} x2={pctX(value.x)} y2="50" stroke="var(--cta)" strokeWidth="0.45" strokeDasharray="1.3 1.3" />
+                <line x1={pctX(value.x)} y1={pctY(value.y)} x2="50" y2={pctY(value.y)} stroke="var(--cta)" strokeWidth="0.45" strokeDasharray="1.3 1.3" />
+                <circle cx={pctX(value.x)} cy="50" r="1.4" fill="var(--cta)" />
+                <circle cx="50" cy={pctY(value.y)} r="1.4" fill="var(--cta)" />
+              </>
+            )}
           </svg>
 
           {/* The four skill groups, one in each corner */}
@@ -176,6 +189,34 @@ export function SkillsGrid({
             </span>
           )}
         </div>
+      </div>
+      {/* The same two questions as sliders: drag either, and the dot follows */}
+      <div className="grid w-full max-w-[400px] gap-3">
+        {([
+          { axis: "x", from: gridAxes.left, to: gridAxes.right },
+          { axis: "y", from: gridAxes.bottom, to: gridAxes.top },
+        ] as const).map(({ axis, from, to }) => (
+          <label key={axis} className="grid gap-1">
+            <span className="flex justify-between gap-3 text-[12.5px] font-medium text-brand-deep dark:text-foreground">
+              <span>{from}</span>
+              <span className="text-right">{to}</span>
+            </span>
+            <input
+              type="range"
+              min={-100}
+              max={100}
+              step={5}
+              value={Math.round((value?.[axis] ?? 0) * 100)}
+              aria-label={`${from} or ${to}`}
+              onChange={(e) => {
+                const v = Number(e.target.value) / 100;
+                const p = value ?? { x: 0, y: 0 };
+                onChange(axis === "x" ? { x: v, y: p.y } : { x: p.x, y: v });
+              }}
+              className={cn("spectrum w-full", !value && "opacity-50")}
+            />
+          </label>
+        ))}
       </div>
       <p className="min-h-5 text-[13.5px] text-muted-foreground" aria-live="polite">
         {near ? (
