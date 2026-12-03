@@ -9,7 +9,7 @@ import { portalCard, portalTitle, ticketButton } from "@/components/portal/ui";
 import { Button } from "@/components/ui/button";
 import { profileQuestions, sideOrder } from "@/content/profile";
 import { applyLinks } from "@/content/site";
-import { isAnswered, profileProgress, type ProfileField } from "@/lib/profile";
+import { interestHeadline, isAnswered, profileProgress, type ProfileField } from "@/lib/profile";
 import { bookingFor, currentStudent, readProfile } from "@/lib/server/portal";
 import { cn } from "@/lib/utils";
 
@@ -168,7 +168,7 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
           <div className="mt-5">
             <dl className="grid gap-2.5">
               <Tags label="Most fluent in" values={sideOrder.flatMap((s) => profile.skills[s])} />
-              <Tags label="Top 1% interest" values={profile.interest.length ? [profile.interest.join(" → ")] : []} />
+              <Tags label="Top 1% interest" values={profile.interest.length ? [interestHeadline(profile)] : []} />
             </dl>
           </div>
         ) : (

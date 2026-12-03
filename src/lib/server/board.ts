@@ -4,6 +4,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { cookies, headers } from "next/headers";
 
 import { findIn, slotsFrom, type Slot } from "@/lib/interviews";
+import { emptyNotes, sanitizeNotes, type InterviewNotes } from "@/lib/interview-notes";
 import { sanitizeProfile, type StudentProfile } from "@/lib/profile";
 import { judgeInterest } from "@/lib/server/interest-ai";
 import { sendBoardCancellation } from "@/lib/server/invites";
@@ -82,12 +83,25 @@ export type Applicant = {
   referrals: { name: string; email: string }[];
   profile: StudentProfile;
   booking: Slot | null;
+  /** The board's interview notes (empty until someone writes some). */
+  notes: InterviewNotes;
 };
+
+/** False until supabase/interview-notes.sql has been run: the board then says so instead of the notes. */
+export async function notesReady() {
+  return (await store.allNotes()) !== null;
+}
 
 const str = (v: unknown) => (typeof v === "string" ? v : Array.isArray(v) ? v.filter((x) => typeof x === "string").join(", ") : "");
 
 export async function loadApplicants(): Promise<Applicant[]> {
-  const [apps, profiles, bookings, windows] = await Promise.all([store.allApplications(), store.allProfiles(), store.bookings(), store.windows()]);
+  const [apps, profiles, bookings, windows, notes] = await Promise.all([
+    store.allApplications(),
+    store.allProfiles(),
+    store.bookings(),
+    store.windows(),
+    store.allNotes(),
+  ]);
   const slots = slotsFrom(windows);
   const slotOf: Record<string, string> = {};
   for (const [slotId, appId] of Object.entries(bookings)) slotOf[appId] = slotId;
@@ -112,6 +126,7 @@ export async function loadApplicants(): Promise<Applicant[]> {
       referrals: referrals.map((r) => ({ name: str(r.name), email: str(r.email) })).filter((r) => r.name || r.email),
       profile: sanitizeProfile(profiles[id], true),
       booking: slot,
+      notes: notes?.[id] ? sanitizeNotes(notes[id]) : { ...emptyNotes },
     };
   });
   await fillInterestTitles(people, profiles);

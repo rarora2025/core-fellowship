@@ -37,8 +37,11 @@ export function DiamondShape({
   size = 260,
   reveal = false,
   names = true,
+  ghost,
 }: {
   diamond: Diamond;
+  /** A second diamond drawn behind as a dashed outline: how they applied, behind the interview's read. */
+  ghost?: Diamond | null;
   size?: number;
   reveal?: boolean;
   /** Show each group's strength under its name. */
@@ -81,6 +84,10 @@ export function DiamondShape({
         <line x1={S} y1="0" x2={S} y2={2 * S} strokeWidth="0.75" />
         <line x1="0" y1={S} x2={2 * S} y2={S} strokeWidth="0.75" />
       </g>
+
+      {ghost && (
+        <polygon points={outline(cornersOf(ghost))} fill="none" stroke="currentColor" strokeWidth="1.25" strokeDasharray="4 3" strokeLinejoin="round" className="text-muted-foreground" />
+      )}
 
       {/* How strong each group is */}
       <motion.polygon

@@ -81,6 +81,7 @@ export function ProfileInput({
         <InterestDigger
           value={data.interest}
           level={data.interestLevel}
+          title={data.interestTitle}
           onChange={(v) => set("interest", v)}
           onLevel={(l) => set("interestLevel", l)}
           onTitle={(t) => set("interestTitle", t)}

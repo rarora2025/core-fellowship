@@ -1,5 +1,6 @@
 import { environmentPairs, interestDepth } from "@/content/profile";
 import { archetypes } from "@/lib/archetype";
+import { decisions, diamondFromShape } from "@/lib/interview-notes";
 import { interestHeadline } from "@/lib/profile";
 import { formatSlot, placeOf } from "@/lib/interviews";
 import { loadApplicants, onBoard } from "@/lib/server/board";
@@ -18,6 +19,7 @@ export async function GET() {
     "Technical", "Creative", "Operational", "Social", "Top 1% interest", "How niche", "Interest, step by step",
     "Where they can work", "Work authorization", "How they like to work", "Company size", "LinkedIn", "Links",
     "Would refer", "Referred by", "Interview", "Interview place", "Applied",
+    "Decision", "Archetype from the interview", "Super strengths", "Fascination", "Environment", "Interview notes", "Granola summary",
   ];
   const rows = people.map((p) => [
     p.name, p.email, p.gradYear, p.major,
@@ -44,6 +46,9 @@ export async function GET() {
       .map((o) => o.name || o.email)
       .join("; "),
     p.booking ? formatSlot(p.booking) : "", p.booking ? placeOf(p.booking).label : "", p.receivedAt.slice(0, 10),
+    decisions.find((d) => d.key === p.notes.decision && d.key)?.label ?? "",
+    p.notes.shape ? archetypes[diamondFromShape(p.notes.shape).archetype].name : "",
+    p.notes.strengths, p.notes.fascination, p.notes.environment, p.notes.notes, p.notes.granola,
   ]);
   const csv = [header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
   return new Response(csv, {

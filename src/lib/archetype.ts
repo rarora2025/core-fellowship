@@ -123,8 +123,8 @@ export type Diamond = {
   skills: Point | null;
   /** Placement and skills disagree a lot: a good thing to ask about. */
   mismatch: boolean;
-  /** Where this diamond came from. The interview will add its own later. */
-  source: "application";
+  /** Where this diamond came from: their application, or the board's read in the interview. */
+  source: "application" | "interview";
   version: 2;
 };
 

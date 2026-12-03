@@ -23,6 +23,7 @@ type Help = { fits: boolean; note: string; question: string; suggestions: string
 export function InterestDigger({
   value,
   level,
+  title,
   onChange,
   onLevel,
   onTitle,
@@ -31,6 +32,8 @@ export function InterestDigger({
 }: {
   value: string[];
   level: number;
+  /** The AI's one clean line for the whole interest, shown back to them. */
+  title: string;
   onChange: (chain: string[]) => void;
   onLevel: (level: number) => void;
   /** The AI's one clean line for the whole interest ("" when the steps change, until it answers). */
@@ -232,6 +235,12 @@ export function InterestDigger({
 
             {!loading && (
               <p className={cn("mt-2.5 text-[13.5px]", canMoveOn ? "text-muted-foreground" : invalid ? "text-destructive" : "text-foreground")}>{status}</p>
+            )}
+            {!loading && title && (
+              <p className="mt-2.5 border-t border-border/70 pt-2.5 text-[14px] leading-snug">
+                <span className="text-muted-foreground">In a line: </span>
+                <span className="font-medium">{title}</span>
+              </p>
             )}
           </motion.div>
 
