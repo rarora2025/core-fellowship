@@ -24,7 +24,7 @@ export default async function BoardLayout({ children }: { children: React.ReactN
   return (
     <>
       <PortalHeader board />
-      <div className="mx-auto w-full max-w-[1200px] px-4 pt-10 sm:px-8 sm:pt-12">
+      <div className="mx-auto w-full max-w-[1200px] px-4 pt-10 empty:hidden sm:px-8 sm:pt-12">
         <BoardChrome canSignOut={!(await developerAccess())} />
       </div>
       {children}

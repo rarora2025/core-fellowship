@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 
 const TABS = [
   { key: "applicants", label: "Applicants", href: "/board", subtitle: "Everyone who's applied. Search, sort, and pool them." },
+  { key: "interviews", label: "Interviews", href: "/board/interviews", subtitle: "Who you're talking to, in order. Open one to take notes." },
   { key: "schedule", label: "Schedule", href: "/board/schedule", subtitle: "CORE's interview times. You're both on every conversation." },
 ] as const;
 
@@ -28,7 +29,7 @@ export function BoardChrome({ canSignOut }: { canSignOut: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const reduce = !!useReducedMotion();
-  const here = pathname.startsWith("/board/schedule") ? TABS[1] : TABS[0];
+  const here = TABS.find((t) => t.href !== "/board" && pathname.startsWith(t.href)) ?? TABS[0];
   // Switch the pill and title the instant a tab is pressed; the page catches up.
   const [pressed, setPressed] = React.useState<string | null>(null);
   React.useEffect(() => setPressed(null), [pathname]);
@@ -38,6 +39,9 @@ export function BoardChrome({ canSignOut }: { canSignOut: boolean }) {
     await fetch("/api/board/session", { method: "DELETE" }).catch(() => null);
     router.refresh();
   }
+
+  // One interview, full screen: no header, so nothing pulls the eye from the conversation.
+  if (/^\/board\/interviews\/[^/]+/.test(pathname)) return null;
 
   return (
     <header className="relative isolate overflow-hidden rounded-[28px] bg-cta px-6 pb-6 pt-6 text-white shadow-[0_24px_48px_-28px_rgb(var(--shadow-color)/0.55)] sm:px-9 sm:pb-8 sm:pt-8">
