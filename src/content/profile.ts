@@ -164,7 +164,7 @@ export const environmentPairs = [
 ] as const;
 
 /** Top 1% interest: each step goes one level more specific. */
-export const interestLimits = { steps: 5, length: 60 };
+export const interestLimits = { steps: 5, length: 300 }; // no word limit; 300 characters is only a safety cap
 /**
  * How niche the interest is. They can't continue until it's a Deep cut;
  * One in a Krillion is there for anyone who wants to go further.

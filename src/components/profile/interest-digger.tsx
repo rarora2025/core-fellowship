@@ -121,12 +121,12 @@ export function InterestDigger({
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.9 }}
                   transition={{ duration: 0.3, ease: easeOutSoft }}
-                  className="flex items-center gap-1.5"
+                  className="flex max-w-full items-center gap-1.5"
                 >
                   {i > 0 && <ArrowRight className="size-3.5 text-subtle-foreground" aria-hidden="true" />}
                   <span
                     className={cn(
-                      "inline-flex h-9 items-center gap-1 rounded-full pl-3.5 text-[14px]",
+                      "inline-flex min-h-9 max-w-full items-center gap-1 rounded-[18px] py-1.5 pl-3.5 text-left text-[14px] leading-snug [overflow-wrap:anywhere]",
                       i === value.length - 1 ? "bg-cta pr-1.5 font-medium text-white" : "bg-cta/12 pr-3.5 text-brand-deep dark:bg-cta/20 dark:text-foreground"
                     )}
                   >
@@ -136,7 +136,7 @@ export function InterestDigger({
                         type="button"
                         onClick={removeLast}
                         aria-label={`Remove ${v}`}
-                        className="grid size-6 place-items-center rounded-full text-white/85 transition-colors hover:bg-white/15 hover:text-white"
+                        className="grid size-6 shrink-0 place-items-center rounded-full text-white/85 transition-colors hover:bg-white/15 hover:text-white"
                       >
                         <X className="size-3.5" />
                       </button>
