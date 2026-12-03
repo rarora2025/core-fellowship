@@ -28,7 +28,8 @@ level: how niche the whole chain is now, judged by its most specific item that f
 - "broad": millions of people would say it (NFL, music, fashion, coding, basketball).
 - "specific": a known corner of it that plenty of fans would name (NFL animation, sneaker reselling, jazz piano, Formula 1 strategy).
 - "deep_cut": a particular creator, scene, technique, community, era, team-within-a-niche or object that only real enthusiasts would name (Krillion's NFL animations, 90s Japanese city pop on vinyl, undercut timing in F1 pit strategy).
-- "krillion": so particular it is close to theirs alone: a single work, method, sub-community or obsession that even a dedicated fan of the field might not know.
+- "krillion": one level inside a deep cut, so particular it is close to theirs alone: a single work, episode, method, running bit or sub-community within a creator or scene that even a dedicated fan of the field might not know (the way Krillion draws offensive linemen, one specific recap series).
+A named creator, artist, team, scene or community is a deep_cut, however obscure; it only reaches krillion when the chain narrows inside it. Krillion itself, for example, is a deep_cut.
 Judge what is written, not the number of steps: one step can already be a deep cut, and three steps can still be broad. Rewording, repeating or going sideways adds no depth. If you don't recognise a name, take it on trust as a real thing in that field.
 
 fits: false when the last item is not a narrower part of the item before it (it is broader, unrelated, the same thing reworded, or not an interest at all). Otherwise true. The first item always fits if it is an interest.
