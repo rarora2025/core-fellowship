@@ -4,7 +4,7 @@ import * as React from "react";
 import { motion, useReducedMotion } from "framer-motion";
 
 import { easeOutSoft } from "@/components/motion/easing";
-import { gridAxes, gridCorners, referencePoints, sides } from "@/content/profile";
+import { gridAxes, gridCorners, sides } from "@/content/profile";
 import { clamp, type Point } from "@/lib/archetype";
 import { cn } from "@/lib/utils";
 
@@ -13,15 +13,11 @@ const pctX = (x: number) => ((x + 1) / 2) * 100;
 const pctY = (y: number) => ((1 - y) / 2) * 100;
 const toPct = (p: Point) => ({ left: `${((p.x + 1) / 2) * 100}%`, top: `${((1 - p.y) / 2) * 100}%` });
 
-function nearestLandmark(p: Point) {
-  return [...referencePoints].sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
-}
-
 /**
  * The grid: two either-or questions (with people or heads-down; making new
  * things or keeping them running), with the four skill groups in its
- * corners. Tap or drag to place your dot; arrow keys nudge it. Landmarks
- * help you get your bearings.
+ * corners. Tap or drag to place your dot; arrow keys nudge it. Dashed lines
+ * show where the dot sits on each of the two spectrums.
  */
 export function SkillsGrid({
   value,
@@ -61,7 +57,6 @@ export function SkillsGrid({
     onChange({ x: Math.round(clamp(next.x) * 100) / 100, y: Math.round(clamp(next.y) * 100) / 100 });
   }
 
-  const near = value ? nearestLandmark(value) : null;
   // The corner they lean toward lights up (none while they're near the middle).
   const nearCorner = value && Math.max(Math.abs(value.x), Math.abs(value.y)) > 0.2
     ? gridCorners.find((c) => (c.corner[1] === "r") === value.x >= 0 && (c.corner[0] === "t") === value.y >= 0)?.side
@@ -102,14 +97,8 @@ export function SkillsGrid({
               "radial-gradient(circle at 50% 0%, rgb(85 159 254 / 0.12), transparent 55%), radial-gradient(circle at 100% 50%, rgb(85 159 254 / 0.08), transparent 55%)",
           }}
         >
-          {/* Faint grid and the two axes */}
+          {/* The two axes */}
           <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-            {[25, 75].map((v) => (
-              <React.Fragment key={v}>
-                <line x1={v} y1="0" x2={v} y2="100" stroke="currentColor" className="text-border" strokeWidth="0.3" />
-                <line x1="0" y1={v} x2="100" y2={v} stroke="currentColor" className="text-border" strokeWidth="0.3" />
-              </React.Fragment>
-            ))}
             {/* The two spectrums, each running between its two extremes */}
             <line x1="50" y1="3.5" x2="50" y2="96.5" stroke="var(--cta)" strokeOpacity="0.6" strokeWidth="0.55" />
             <line x1="3.5" y1="50" x2="96.5" y2="50" stroke="var(--cta)" strokeOpacity="0.6" strokeWidth="0.55" />
@@ -144,33 +133,6 @@ export function SkillsGrid({
             );
           })}
 
-          {/* Landmarks */}
-          {referencePoints.map((r) => {
-            const on = near?.label === r.label;
-            return (
-              <span
-                key={r.label}
-                aria-hidden="true"
-                className={cn(
-                  "pointer-events-none absolute flex -translate-y-1/2 flex-col gap-1",
-                  // Labels near the left or right edge lean inward, so they never get cut off.
-                  r.x > 0.5 ? "-translate-x-[80%] items-end" : r.x < -0.5 ? "-translate-x-[20%] items-start" : "-translate-x-1/2 items-center"
-                )}
-                style={toPct(r)}
-              >
-                <span className={cn("size-1.5 rounded-full transition-colors duration-300", on ? "bg-cta" : "bg-muted-foreground/35")} />
-                <span
-                  className={cn(
-                    "whitespace-nowrap rounded-full px-1.5 text-[10.5px] leading-tight transition-colors duration-300 sm:text-[11.5px]",
-                    on ? "bg-cta/12 font-medium text-brand-deep" : "text-muted-foreground"
-                  )}
-                >
-                  {r.label}
-                </span>
-              </span>
-            );
-          })}
-
           {/* The student's dot */}
           {value ? (
             <motion.span
@@ -190,43 +152,6 @@ export function SkillsGrid({
           )}
         </div>
       </div>
-      {/* The same two questions as sliders: drag either, and the dot follows */}
-      <div className="grid w-full max-w-[400px] gap-3">
-        {([
-          { axis: "x", from: gridAxes.left, to: gridAxes.right },
-          { axis: "y", from: gridAxes.bottom, to: gridAxes.top },
-        ] as const).map(({ axis, from, to }) => (
-          <label key={axis} className="grid gap-1">
-            <span className="flex justify-between gap-3 text-[12.5px] font-medium text-brand-deep dark:text-foreground">
-              <span>{from}</span>
-              <span className="text-right">{to}</span>
-            </span>
-            <input
-              type="range"
-              min={-100}
-              max={100}
-              step={5}
-              value={Math.round((value?.[axis] ?? 0) * 100)}
-              aria-label={`${from} or ${to}`}
-              onChange={(e) => {
-                const v = Number(e.target.value) / 100;
-                const p = value ?? { x: 0, y: 0 };
-                onChange(axis === "x" ? { x: v, y: p.y } : { x: p.x, y: v });
-              }}
-              className={cn("spectrum w-full", !value && "opacity-50")}
-            />
-          </label>
-        ))}
-      </div>
-      <p className="min-h-5 text-[13.5px] text-muted-foreground" aria-live="polite">
-        {near ? (
-          <>
-            Closest to <span className="font-medium text-foreground">{near.label}</span>. Drag to fine-tune.
-          </>
-        ) : (
-          " "
-        )}
-      </p>
     </div>
   );
 }

@@ -144,18 +144,6 @@ export const gridCorners: { side: Side; corner: "tl" | "tr" | "bl" | "br" }[] = 
   { side: "operational", corner: "br" },
 ];
 
-/** Landmarks on the grid, so placing yourself is quick. */
-export const referencePoints: { x: number; y: number; label: string }[] = [
-  { x: 0.5, y: 0.5, label: "Backend engineer" },
-  { x: 0, y: 0.72, label: "Full-stack dev" },
-  { x: -0.5, y: 0.5, label: "Designer" },
-  { x: -0.8, y: 0, label: "Content creator" },
-  { x: -0.5, y: -0.5, label: "Salesperson" },
-  { x: 0, y: -0.72, label: "Biz dev" },
-  { x: 0.5, y: -0.5, label: "Operations" },
-  { x: 0.8, y: 0, label: "Financial analyst" },
-];
-
 /** Each pair is a three-way choice: left, either, right. */
 export const environmentPairs = [
   { key: "team", left: "Solo", right: "Team" },
