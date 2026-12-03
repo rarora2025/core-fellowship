@@ -785,10 +785,17 @@ function Links({
   invalid?: boolean;
 }) {
   const rows = value.length ? value : [""];
-  const canAdd = rows.length < 5 && rows.every((r) => r.trim());
+  const canAdd = rows.length < 5;
+  const box = React.useRef<HTMLDivElement>(null);
+  // An empty box is already waiting: go to it instead of adding another.
+  function addLink() {
+    const empty = rows.findIndex((r) => !r.trim());
+    if (empty >= 0) box.current?.querySelectorAll("input")[empty]?.focus();
+    else onChange([...rows, ""]);
+  }
   const placeholders = ["github.com/you", "your-portfolio.com", "a project, a video, a site"];
   return (
-    <div role="group" aria-labelledby="question" aria-describedby={describedBy} className="grid gap-2">
+    <div ref={box} role="group" aria-labelledby="question" aria-describedby={describedBy} className="grid gap-2">
       {rows.map((r, i) => (
         <div key={i} className="flex items-center gap-2">
           <Input
@@ -820,8 +827,8 @@ function Links({
       {canAdd && (
         <button
           type="button"
-          onClick={() => onChange([...rows, ""])}
-          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl text-[14px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          onClick={addLink}
+          className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-dashed border-input text-[14px] font-medium text-muted-foreground transition-colors hover:border-cta/50 hover:bg-cta/5 hover:text-foreground"
         >
           <Plus className="size-4" aria-hidden="true" />
           Add another link

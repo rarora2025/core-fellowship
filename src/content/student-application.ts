@@ -13,7 +13,7 @@ export const studentQuestions: readonly StudentQuestion[] = [
   { field: "major", title: "What are you studying?" },
   { field: "linkedin", title: "What's your LinkedIn?" },
   { field: "resume", title: "Can we see your resume?" },
-  { field: "links", title: "Got links to your work?", hint: "GitHub, a portfolio, a site, something you built. Optional." },
+  { field: "links", title: "Got links to your work?", hint: "GitHub, a portfolio, a site, something you built. Add up to five. Optional." },
   { field: "referrals", title: "Who would you refer?" },
 ];
 
