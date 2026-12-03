@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ChevronDown, ExternalLink, FileText, Search, X } from "lucide-react";
+import { ChevronDown, ExternalLink, FileText, Search, Star, X } from "lucide-react";
 
 import { CoreBulb } from "@/components/brand/core-bulb";
 import { Input } from "@/components/ui/input";
@@ -228,6 +228,23 @@ function referrersOf(a: Applicant, everyone: Applicant[]) {
     .map((o) => o.name || o.email);
 }
 
+/** One star for each person who referred them (five at most, then a number). */
+function ReferralStars({ count, className }: { count: number; className?: string }) {
+  if (!count) return null;
+  return (
+    <span
+      className={cn("inline-flex shrink-0 items-center gap-0.5 align-middle text-amber-500", className)}
+      title={`Referred by ${count} ${count === 1 ? "person" : "people"}`}
+    >
+      <span className="sr-only">{`Referred by ${count} ${count === 1 ? "person" : "people"}`}</span>
+      {Array.from({ length: Math.min(count, 5) }, (_, i) => (
+        <Star key={i} className="size-[0.85em] fill-current" aria-hidden="true" />
+      ))}
+      {count > 5 && <span className="text-[0.8em] font-semibold">+{count - 5}</span>}
+    </span>
+  );
+}
+
 function Person({ a, referredBy, onClose }: { a: Applicant; referredBy: string[]; onClose: () => void }) {
   const reduce = !!useReducedMotion();
   const p = a.profile;
@@ -276,7 +293,10 @@ function Person({ a, referredBy, onClose }: { a: Applicant; referredBy: string[]
           <div className="relative flex items-center gap-4">
             <Avatar name={a.name || a.email} size="lg" />
             <div className="min-w-0">
-              <h2 className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">{a.name || a.email}</h2>
+              <h2 className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">
+                {a.name || a.email}
+                <ReferralStars count={referredBy.length} className="ml-2 text-[18px] text-amber-300" />
+              </h2>
               <p className="mt-0.5 text-[14px] text-white/85">
                 {[a.gradYear && (a.gradYear === "Grad student" ? "Grad student" : `Class of ${a.gradYear}`), a.major].filter(Boolean).join(" · ")}
               </p>
@@ -604,7 +624,10 @@ export function BoardView({
                       <span className="flex min-w-0 items-center gap-3">
                         <Avatar name={a.name || a.email} />
                         <span className="min-w-0">
-                          <span className="block truncate text-[15px] font-medium">{a.name || a.email}</span>
+                          <span className="flex min-w-0 items-center gap-1.5 text-[15px] font-medium">
+                            <span className="truncate">{a.name || a.email}</span>
+                            <ReferralStars count={referrersOf(a, applicants).length} className="text-[13px]" />
+                          </span>
                           <span className="block truncate text-[13px] text-muted-foreground">{a.major}</span>
                         </span>
                       </span>
