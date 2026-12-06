@@ -2,6 +2,8 @@ import "server-only";
 
 import { createHash, timingSafeEqual } from "node:crypto";
 import { cookies, headers } from "next/headers";
+import { after } from "next/server";
+import { cache } from "react";
 
 import { findIn, slotsFrom, type Slot } from "@/lib/interviews";
 import { emptyNotes, sanitizeNotes, type InterviewNotes } from "@/lib/interview-notes";
@@ -89,8 +91,11 @@ export type Applicant = {
 
 /** False until supabase/interview-notes.sql has been run: the board then says so instead of the notes. */
 export async function notesReady() {
-  return (await store.allNotes()) !== null;
+  return (await allNotes()) !== null;
 }
+
+// One read of the notes per page, however many parts of the page ask.
+const allNotes = cache(() => store.allNotes());
 
 const str = (v: unknown) => (typeof v === "string" ? v : Array.isArray(v) ? v.filter((x) => typeof x === "string").join(", ") : "");
 
@@ -100,7 +105,7 @@ export async function loadApplicants(): Promise<Applicant[]> {
     store.allProfiles(),
     store.bookings(),
     store.windows(),
-    store.allNotes(),
+    allNotes(),
   ]);
   const slots = slotsFrom(windows);
   const slotOf: Record<string, string> = {};
@@ -129,7 +134,10 @@ export async function loadApplicants(): Promise<Applicant[]> {
       notes: notes?.[id] ? sanitizeNotes(notes[id]) : { ...emptyNotes },
     };
   });
-  await fillInterestTitles(people, profiles);
+  // Written once the page has gone out, so a slow AI never holds the board up. They show on the next visit.
+  if (people.some((a) => a.profile.interest.length && !a.profile.interestTitle)) {
+    after(() => fillInterestTitles(people, profiles));
+  }
   return people;
 }
 

@@ -625,7 +625,7 @@ function ReferralRow({
               inputMode="email"
               autoCapitalize="none"
               autoComplete="off"
-              placeholder="uni@columbia.edu"
+              placeholder="uni@columbia.edu or @barnard.edu"
               value={value.email}
               aria-invalid={check?.state === "bad" || undefined}
               onChange={(e) => onChange({ email: e.target.value })}
@@ -685,7 +685,7 @@ function ReferralRow({
                 </>
               ) : (
                 <span className="text-destructive">
-                  {isSelf ? "That's you. Add someone else." : "Use their @columbia.edu email."}
+                  {isSelf ? "That's you. Add someone else." : "Use their Columbia or Barnard email."}
                 </span>
               )}
             </span>

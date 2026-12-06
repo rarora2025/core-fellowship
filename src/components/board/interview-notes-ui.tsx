@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 
 import { DiamondShape } from "@/components/profile/diamond-card";
 import { sideOrder, sides } from "@/content/profile";
@@ -27,6 +28,9 @@ export function useNotes(initial: () => Record<string, InterviewNotes>) {
   const [notesBy, setNotesBy] =
     React.useState<Record<string, InterviewNotes>>(initial);
   const [saving, setSaving] = React.useState<Saving>("");
+  const router = useRouter();
+  // Something was saved while this was on screen: the board's other tabs are told on the way out.
+  const saved = React.useRef(false);
   const waiting = React.useRef<
     Record<
       string,
@@ -42,7 +46,10 @@ export function useNotes(initial: () => Record<string, InterviewNotes>) {
         body: JSON.stringify({ id, notes }),
         keepalive,
       })
-        .then((r) => setSaving(r.ok ? "saved" : "failed"))
+        .then((r) => {
+          if (r.ok) saved.current = true;
+          setSaving(r.ok ? "saved" : "failed");
+        })
         .catch(() => setSaving("failed"));
     },
     [],
@@ -61,18 +68,20 @@ export function useNotes(initial: () => Record<string, InterviewNotes>) {
   );
   // Leaving the page with something unsaved: send it on the way out.
   React.useEffect(() => {
-    const flush = () => {
-      for (const [id, w] of Object.entries(waiting.current)) {
+    const flush = () =>
+      Object.entries(waiting.current).map(([id, w]) => {
         clearTimeout(w.timer);
-        void send(id, w.notes, true);
-      }
-    };
-    window.addEventListener("pagehide", flush);
+        return send(id, w.notes, true);
+      });
+    const onHide = () => void flush();
+    window.addEventListener("pagehide", onHide);
     return () => {
-      window.removeEventListener("pagehide", flush);
-      flush();
+      window.removeEventListener("pagehide", onHide);
+      const sends = flush();
+      // Pages the browser kept (the other tabs) are thrown away, so they show these notes.
+      if (saved.current || sends.length) void Promise.allSettled(sends).then(() => router.refresh());
     };
-  }, [send]);
+  }, [send, router]);
   return { notesBy, editNotes, saving };
 }
 

@@ -9,7 +9,7 @@ export type StudentQuestion = { field: string; title: string; hint?: string };
 export const studentQuestions: readonly StudentQuestion[] = [
   { field: "gradYear", title: "When do you graduate?" },
   { field: "name", title: "What's your name?" },
-  { field: "email", title: "What's your Columbia email?" },
+  { field: "email", title: "What's your Columbia or Barnard email?" },
   { field: "major", title: "What are you studying?" },
   { field: "linkedin", title: "What's your LinkedIn?" },
   { field: "resume", title: "Can we see your resume?" },
@@ -18,8 +18,8 @@ export const studentQuestions: readonly StudentQuestion[] = [
 ];
 
 
-// TODO(CORE): confirm which schools count (Barnard, GS, grad schools, etc).
-export const studentEmailDomains = ["columbia.edu"];
+// Columbia and Barnard (Dev, Dec 6). Any address ending in one of these counts.
+export const studentEmailDomains = ["columbia.edu", "barnard.edu"];
 
 // Suggestions for the major picker, across Columbia College, Engineering,
 // Barnard and GS. People can still type anything.

@@ -15,6 +15,16 @@ npm run dev
 
 Open http://localhost:3000.
 
+### Settings (`.env.local`)
+
+Copy `.env.example` to `.env.local` and fill in what you have. Nothing in it is ever committed.
+
+- **Supabase** (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`): without them the site saves to files on your laptop, so you won't see anyone else's applicants.
+- **Claude** (`ANTHROPIC_API_KEY`): for the "top 1% interest" step, where the AI judges how niche an answer is and asks the next question. Each person running the site needs a key in their own `.env.local`: either make one at https://console.anthropic.com/settings/keys or get the team's key sent to you privately (never over GitHub). Without a key the step still works, counting one level per answer.
+- **Database tables**: run `supabase/schema.sql`, then the other files in `supabase/`, once in the Supabase SQL Editor.
+
+On a deployed site (Vercel) the same values go into the project's environment variables, and then they work for everyone who opens the site. Vercel gives a free `*.vercel.app` address, so a domain isn't needed to deploy.
+
 ## Structure
 
 ```

@@ -40,7 +40,7 @@ export function StartCard() {
       className="w-full rounded-[22px] border border-border bg-card p-2 shadow-[0_1px_2px_rgb(var(--shadow-color)/0.05),0_24px_48px_-24px_rgb(var(--shadow-color)/0.25)]"
     >
       <div className="px-3 pb-3 pt-4 text-left sm:px-4">
-        <Label htmlFor={`${id}-email`}>Columbia email</Label>
+        <Label htmlFor={`${id}-email`}>Columbia or Barnard email</Label>
         <Input
           id={`${id}-email`}
           type="email"
