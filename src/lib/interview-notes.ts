@@ -6,7 +6,7 @@
  * with), and makes one call: Fellow, or not now.
  */
 import { sideOrder, type Side } from "@/content/profile";
-import { archetypeAt, type Diamond, type Shape } from "@/lib/archetype";
+import { RING, archetypeAt, type ArchetypeKey, type Diamond, type Shape } from "@/lib/archetype";
 
 export type Decision = "" | "fellow" | "not_now";
 
@@ -21,12 +21,26 @@ export type InterviewNotes = {
   notes: string;
   /** The Granola summary, pasted in afterwards. */
   granola: string;
-  /** The four strengths as the interviewer read them (0 to 1), or null while untouched. */
+  /** The four strengths after the interview (0 to 1), or null while they stand as applied. */
   shape: Shape | null;
+  /** Who set them: the AI, reading the notes when they're saved, or one of you by hand (which the AI never overwrites). */
+  shapeBy: "" | "ai" | "you";
+  /** The AI's one line on what in the notes moved the picture. */
+  reason: string;
   decision: Decision;
 };
 
-export const emptyNotes: InterviewNotes = { strengths: "", fascination: "", environment: "", notes: "", granola: "", shape: null, decision: "" };
+export const emptyNotes: InterviewNotes = {
+  strengths: "",
+  fascination: "",
+  environment: "",
+  notes: "",
+  granola: "",
+  shape: null,
+  shapeBy: "",
+  reason: "",
+  decision: "",
+};
 
 /** The three things every interview should come away with. */
 export const interviewPrompts: { key: "strengths" | "fascination" | "environment"; label: string; hint: string }[] = [
@@ -57,13 +71,17 @@ function shape(v: unknown): Shape | null {
 /** Anything (stored JSON, a request) into clean notes. */
 export function sanitizeNotes(input: unknown): InterviewNotes {
   const n = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
+  const s = shape(n.shape);
   return {
     strengths: text(n.strengths, 2000),
     fascination: text(n.fascination, 2000),
     environment: text(n.environment, 2000),
     notes: text(n.notes, 20000),
     granola: text(n.granola, 40000),
-    shape: shape(n.shape),
+    shape: s,
+    // A shape saved before the AI existed was set by hand.
+    shapeBy: s ? (n.shapeBy === "ai" ? "ai" : "you") : "",
+    reason: s && n.shapeBy === "ai" ? text(n.reason, 300).replace(/\s+/g, " ").trim() : "",
     decision: n.decision === "fellow" || n.decision === "not_now" ? n.decision : "",
   };
 }
@@ -84,6 +102,20 @@ export function diamondFromShape(s: Shape): Diamond {
     y /= l1;
   }
   return { archetype: archetypeAt({ x, y }), x, y, shape: s, place: { x, y }, skills: null, mismatch: false, source: "interview", version: 2 };
+}
+
+/** True once something has been written down (the AI has nothing to read otherwise). */
+export const hasWriting = (n: InterviewNotes) => !!(n.strengths.trim() || n.fascination.trim() || n.environment.trim() || n.notes.trim() || n.granola.trim());
+
+/** Strengths that land squarely on one archetype, for when one of you picks it by name. */
+export function shapeForArchetype(key: ArchetypeKey): Shape {
+  const i = RING.indexOf(key);
+  if (i < 0) return { technical: 0.6, creative: 0.6, operational: 0.6, social: 0.6 };
+  const a = (i * 45 * Math.PI) / 180;
+  const x = 0.6 * Math.cos(a);
+  const y = 0.6 * Math.sin(a);
+  const r = (v: number) => Math.round(v * 100) / 100;
+  return { technical: r(0.55 + x / 2), social: r(0.55 - x / 2), creative: r(0.55 + y / 2), operational: r(0.55 - y / 2) };
 }
 
 /** The strengths to start adjusting from: the ones they applied with. */

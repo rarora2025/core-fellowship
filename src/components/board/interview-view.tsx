@@ -28,7 +28,7 @@ export function InterviewView({
   referredBy: string[];
   next: { id: string; name: string } | null;
 }) {
-  const { notesBy, editNotes, saving } = useNotes(() => ({ [a.id]: a.notes }));
+  const { notesBy, editNotes, saving, save, reading, aiError } = useNotes(() => ({ [a.id]: a.notes }));
   const notes = notesBy[a.id] ?? a.notes;
   const onNotes = (n: typeof notes) => editNotes(a.id, n);
   const p = a.profile;
@@ -74,12 +74,28 @@ export function InterviewView({
       <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-12">
         {/* Your notes: first on a phone, on the right on a laptop */}
         <div className="grid content-start gap-8 lg:order-2">
-          <InterviewSection notes={notes} onNotes={onNotes} ready={notesReady} />
+          <InterviewSection
+            notes={notes}
+            onNotes={onNotes}
+            ready={notesReady}
+            onSave={() => void save(a.id)}
+            busy={reading ? "reading" : saving === "saving" ? "saving" : ""}
+          />
         </div>
 
         {/* Who they are */}
         <div className="grid content-start gap-8 lg:order-1">
-          <ArchetypeBlock applied={p.diamond} notes={notes} onNotes={onNotes} ready={notesReady} size={300} stacked />
+          <ArchetypeBlock
+            applied={p.diamond}
+            notes={notes}
+            onNotes={onNotes}
+            ready={notesReady}
+            size={300}
+            stacked
+            reading={!!reading}
+            aiError={aiError}
+            onAskAi={() => void save(a.id, { ...notes, shapeBy: "", reason: "" })}
+          />
           {p.interest.length > 0 && (
             <Section title="Top 1% interest">
               <Interest p={p} />

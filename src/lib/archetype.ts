@@ -43,7 +43,7 @@ export const archetypes: Record<ArchetypeKey, { name: string; line: string; role
 };
 
 /** Going round from Technical (0°) towards Creative (90°). */
-const RING: ArchetypeKey[] = ["engineer", "builder", "artist", "storyteller", "connector", "dealmaker", "operator", "analyst"];
+export const RING: ArchetypeKey[] = ["engineer", "builder", "artist", "storyteller", "connector", "dealmaker", "operator", "analyst"];
 
 /** Closer to the middle than this, and nobody dominates: All-rounder. */
 const MIDDLE = 0.28;

@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 
 import { DiamondShape } from "@/components/profile/diamond-card";
 import { sideOrder, sides } from "@/content/profile";
-import { archetypeAt, archetypes, type Diamond } from "@/lib/archetype";
+import { RING, archetypeAt, archetypes, type ArchetypeKey, type Diamond } from "@/lib/archetype";
 import {
   decisions,
   diamondFromShape,
+  hasWriting,
   interviewPrompts,
+  shapeForArchetype,
   startingShape,
   type InterviewNotes,
 } from "@/lib/interview-notes";
@@ -28,6 +30,11 @@ export function useNotes(initial: () => Record<string, InterviewNotes>) {
   const [notesBy, setNotesBy] =
     React.useState<Record<string, InterviewNotes>>(initial);
   const [saving, setSaving] = React.useState<Saving>("");
+  // The AI is reading someone's notes (by applicant), and what it said if it couldn't.
+  const [reading, setReading] = React.useState("");
+  const [aiError, setAiError] = React.useState("");
+  const latest = React.useRef(notesBy);
+  latest.current = notesBy;
   const router = useRouter();
   // Something was saved while this was on screen: the board's other tabs are told on the way out.
   const saved = React.useRef(false);
@@ -82,7 +89,51 @@ export function useNotes(initial: () => Record<string, InterviewNotes>) {
       if (saved.current || sends.length) void Promise.allSettled(sends).then(() => router.refresh());
     };
   }, [send, router]);
-  return { notesBy, editNotes, saving };
+  /**
+   * The Save button: save now, then let the AI read the notes and move the
+   * archetype. A shape one of you set by hand is left alone.
+   */
+  const save = React.useCallback(
+    async (id: string, override?: InterviewNotes) => {
+      clearTimeout(waiting.current[id]?.timer);
+      const notes = override ?? latest.current[id];
+      if (!notes) return;
+      if (override) setNotesBy((all) => ({ ...all, [id]: override }));
+      setAiError("");
+      setSaving("saving");
+      await send(id, notes);
+      if (notes.shapeBy === "you" || !hasWriting(notes)) return;
+      setReading(id);
+      try {
+        const r = await fetch("/api/board/archetype", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, notes }),
+        });
+        const b = (await r.json().catch(() => ({}))) as {
+          read?: { shape: InterviewNotes["shape"]; reason: string } | null;
+          error?: string;
+        };
+        if (!r.ok || !b.read) {
+          setAiError(b.error ?? "The AI couldn't read the notes just now. Your notes are saved.");
+          return;
+        }
+        // Whatever was typed while it was reading is kept; only the shape changes.
+        const now = latest.current[id] ?? notes;
+        if (now.shapeBy === "you") return;
+        const next: InterviewNotes = { ...now, shape: b.read.shape, shapeBy: b.read.shape ? "ai" : "", reason: b.read.shape ? b.read.reason : "" };
+        setNotesBy((all) => ({ ...all, [id]: next }));
+        if (!b.read.shape) setAiError(b.read.reason);
+        await send(id, next);
+      } catch {
+        setAiError("The AI couldn't read the notes just now. Your notes are saved.");
+      } finally {
+        setReading("");
+      }
+    },
+    [send],
+  );
+  return { notesBy, editNotes, saving, save, reading, aiError };
 }
 
 export const savingWords = (saving: Saving) =>
@@ -123,9 +174,14 @@ export function InterviewSection({
   notes,
   onNotes,
   ready,
+  onSave,
+  busy = "",
 }: {
   notes: InterviewNotes;
   onNotes: (n: InterviewNotes) => void;
+  /** The Save button: saves now, and the AI then reads the notes into the archetype. */
+  onSave: () => void;
+  busy?: "" | "saving" | "reading";
   ready: boolean;
 }) {
   const set = <K extends keyof InterviewNotes>(
@@ -215,13 +271,29 @@ export function InterviewSection({
           })}
         </div>
       </div>
+      <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
+        <button
+          type="button"
+          onClick={onSave}
+          disabled={!!busy}
+          className="inline-flex h-11 items-center rounded-full bg-cta px-6 text-[15px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+        >
+          {busy === "saving" ? "Saving…" : busy === "reading" ? "Reading your notes…" : "Save notes"}
+        </button>
+        <p className="min-w-0 flex-1 text-[13px] text-muted-foreground">
+          {notes.shapeBy === "you"
+            ? "Saves your notes. The archetype stays as you set it."
+            : "Saves your notes, then the AI reads them and updates the archetype."}
+        </p>
+      </div>
     </section>
   );
 }
 
 /**
- * Their archetype. Once someone adjusts the four strengths after the
- * interview, it shows that read, with how they applied dashed behind it.
+ * Their archetype. After the interview it follows the notes (the AI reads
+ * them on Save) or whatever one of you sets by hand, with how they applied
+ * dashed behind it. Pick an archetype by name, or fine-tune the strengths.
  */
 export function ArchetypeBlock({
   applied,
@@ -230,6 +302,9 @@ export function ArchetypeBlock({
   ready,
   size = 300,
   stacked = false,
+  onAskAi,
+  reading = false,
+  aiError = "",
 }: {
   applied: Diamond | null;
   notes: InterviewNotes;
@@ -238,114 +313,126 @@ export function ArchetypeBlock({
   size?: number;
   /** Put the words under the diamond (for a narrow column). */
   stacked?: boolean;
+  /** Hand the archetype back to the AI: it reads the notes again. */
+  onAskAi?: () => void;
+  reading?: boolean;
+  aiError?: string;
 }) {
-  const [adjusting, setAdjusting] = React.useState(false);
-  // The interview's own diamond, once someone has adjusted the strengths.
+  const [changing, setChanging] = React.useState(false);
+  // The interview's own diamond, once the AI or one of you has set the strengths.
   const read = notes.shape ? diamondFromShape(notes.shape) : null;
   const shown = read ?? applied;
   if (!shown) return null;
+  const byHand = (shape: NonNullable<InterviewNotes["shape"]>) => onNotes({ ...notes, shape, shapeBy: "you", reason: "" });
+  const ALL: ArchetypeKey[] = [...RING, "allrounder"];
   return (
     <section className="grid gap-3">
-      <h3 className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-        Archetype
-      </h3>
+      <h3 className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Archetype</h3>
       <div className={cn("grid items-center gap-x-8 gap-y-4", !stacked && "sm:grid-cols-[300px_1fr]")}>
-        <DiamondShape
-          diamond={shown}
-          ghost={read ? applied : null}
-          size={size}
-        />
+        <DiamondShape diamond={shown} ghost={read ? applied : null} size={size} />
         <div className="min-w-0">
-          <p className="text-[20px] font-semibold tracking-[-0.01em] text-foreground">
-            {archetypes[shown.archetype].name}
-          </p>
-          <p className="mt-1 text-[14px] text-muted-foreground">
-            {archetypes[shown.archetype].line}
-          </p>
-          {read && (
+          <p className="text-[20px] font-semibold tracking-[-0.01em] text-foreground">{archetypes[shown.archetype].name}</p>
+          <p className="mt-1 text-[14px] text-muted-foreground">{archetypes[shown.archetype].line}</p>
+          {reading ? (
+            <p className="mt-2 text-[13.5px] text-muted-foreground">The AI is reading your notes…</p>
+          ) : read ? (
             <p className="mt-2 text-[13.5px] text-muted-foreground">
-              Your read from the interview.{" "}
+              {notes.shapeBy === "ai" ? (
+                <>
+                  <span className="font-medium text-foreground">Read from your notes by AI.</span> {notes.reason}
+                </>
+              ) : (
+                <span className="font-medium text-foreground">Set by hand.</span>
+              )}{" "}
               {applied && (
                 <>
-                  Applied as{" "}
-                  <span className="font-medium text-foreground">
-                    {archetypes[applied.archetype].name}
-                  </span>{" "}
-                  (dashed).
+                  Applied as <span className="font-medium text-foreground">{archetypes[applied.archetype].name}</span> (dashed).
                 </>
               )}
             </p>
+          ) : (
+            aiError && <p className="mt-2 text-[13.5px] text-muted-foreground">{aiError}</p>
           )}
-          {!read && applied?.mismatch && applied.skills && (
+          {!read && !reading && applied?.mismatch && applied.skills && (
             <p className="mt-3 rounded-xl bg-amber-500/10 px-3 py-2 text-[13.5px] text-amber-800 dark:text-amber-200">
-              Placed themselves as a{" "}
-              {archetypes[archetypeAt(applied.place)].name}, but their skills
-              read more like a {archetypes[archetypeAt(applied.skills)].name}.
-              Worth asking about.
+              Placed themselves as a {archetypes[archetypeAt(applied.place)].name}, but their skills read more like a{" "}
+              {archetypes[archetypeAt(applied.skills)].name}. Worth asking about.
             </p>
           )}
           {ready && (
             <button
               type="button"
-              onClick={() => setAdjusting((v) => !v)}
-              aria-expanded={adjusting}
+              onClick={() => setChanging((v) => !v)}
+              aria-expanded={changing}
               className="mt-3 inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-border px-3.5 text-[13.5px] transition-colors hover:bg-muted"
             >
-              {adjusting
-                ? "Done adjusting"
-                : read
-                  ? "Adjust your read"
-                  : "Adjust after the interview"}
+              {changing ? "Done" : "Change archetype"}
             </button>
           )}
         </div>
       </div>
-      {adjusting && (
-        <div className="grid gap-3 rounded-2xl bg-muted/50 p-4">
-          <p className="text-[13.5px] text-muted-foreground">
-            Set each one to what you saw. There&apos;s no score: this only moves
-            their archetype.
-          </p>
-          {sideOrder.map((side) => {
-            const now = (notes.shape ?? startingShape(applied))[side];
-            return (
-              <label
-                key={side}
-                className="grid grid-cols-[92px_1fr_32px] items-center gap-3 text-[14px]"
+      {changing && (
+        <div className="grid gap-4 rounded-2xl bg-muted/50 p-4">
+          <div className="grid gap-2">
+            <p className="text-[13.5px] font-medium">Pick one</p>
+            <div role="radiogroup" aria-label="Archetype" className="flex flex-wrap gap-1.5">
+              {ALL.map((k) => {
+                const on = !!read && read.archetype === k;
+                return (
+                  <button
+                    key={k}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => byHand(shapeForArchetype(k))}
+                    className={cn(
+                      "inline-flex h-9 items-center rounded-full border px-3.5 text-[13.5px] transition-colors",
+                      on ? "border-violet-600 bg-violet-600 font-medium text-white" : "border-border bg-background text-foreground hover:bg-muted",
+                    )}
+                  >
+                    {archetypes[k].name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="grid gap-3">
+            <p className="text-[13.5px] font-medium">Or fine-tune each strength</p>
+            {sideOrder.map((side) => {
+              const now = (notes.shape ?? startingShape(applied))[side];
+              return (
+                <label key={side} className="grid grid-cols-[92px_1fr_32px] items-center gap-3 text-[14px]">
+                  <span>{sides[side].label}</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={Math.round(now * 100)}
+                    onChange={(e) => byHand({ ...(notes.shape ?? startingShape(applied)), [side]: Number(e.target.value) / 100 })}
+                    className="h-6 w-full cursor-pointer accent-violet-600"
+                  />
+                  <span className="text-right tabular-nums text-muted-foreground">{Math.round(now * 100)}</span>
+                </label>
+              );
+            })}
+          </div>
+          <div className="flex flex-wrap gap-x-5 gap-y-2 text-[13.5px]">
+            {notes.shape && (
+              <button
+                type="button"
+                onClick={() => onNotes({ ...notes, shape: null, shapeBy: "", reason: "" })}
+                className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
               >
-                <span>{sides[side].label}</span>
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={5}
-                  value={Math.round(now * 100)}
-                  onChange={(e) =>
-                    onNotes({
-                      ...notes,
-                      shape: {
-                        ...(notes.shape ?? startingShape(applied)),
-                        [side]: Number(e.target.value) / 100,
-                      },
-                    })
-                  }
-                  className="h-6 w-full cursor-pointer accent-violet-600"
-                />
-                <span className="text-right tabular-nums text-muted-foreground">
-                  {Math.round(now * 100)}
-                </span>
-              </label>
-            );
-          })}
-          {notes.shape && (
-            <button
-              type="button"
-              onClick={() => onNotes({ ...notes, shape: null })}
-              className="justify-self-start text-[13.5px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-            >
-              Back to how they applied
-            </button>
-          )}
+                Back to how they applied
+              </button>
+            )}
+            {onAskAi && notes.shapeBy === "you" && (
+              <button type="button" onClick={onAskAi} className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+                Let the AI read the notes instead
+              </button>
+            )}
+          </div>
         </div>
       )}
     </section>

@@ -252,6 +252,9 @@ function Person({
   notes,
   onNotes,
   notesReady,
+  onSave,
+  busy,
+  aiError,
   referredBy,
   onClose,
 }: {
@@ -259,6 +262,9 @@ function Person({
   notes: InterviewNotes;
   onNotes: (n: InterviewNotes) => void;
   notesReady: boolean;
+  onSave: (override?: InterviewNotes) => void;
+  busy: "" | "saving" | "reading";
+  aiError: string;
   referredBy: string[];
   onClose: () => void;
 }) {
@@ -351,8 +357,16 @@ function Person({
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           )}
-          <InterviewSection notes={notes} onNotes={onNotes} ready={notesReady} />
-          <ArchetypeBlock applied={p.diamond} notes={notes} onNotes={onNotes} ready={notesReady} />
+          <InterviewSection notes={notes} onNotes={onNotes} ready={notesReady} onSave={() => onSave()} busy={busy} />
+          <ArchetypeBlock
+            applied={p.diamond}
+            notes={notes}
+            onNotes={onNotes}
+            ready={notesReady}
+            reading={busy === "reading"}
+            aiError={aiError}
+            onAskAi={() => onSave({ ...notes, shapeBy: "", reason: "" })}
+          />
           <Section title="Most fluent in">
             {sideOrder.map((side) => (
               <Row key={side} label={sides[side].label} values={p.skills[side]} />
@@ -448,7 +462,7 @@ export function BoardView({
   notesReady: boolean;
 }) {
   const reduce = !!useReducedMotion();
-  const { notesBy, editNotes, saving } = useNotes(() => Object.fromEntries(applicants.map((a) => [a.id, a.notes])));
+  const { notesBy, editNotes, saving, save, reading, aiError } = useNotes(() => Object.fromEntries(applicants.map((a) => [a.id, a.notes])));
   const [q, setQ] = React.useState("");
   const [stat, setStat] = React.useState<StatKey>("all");
   const [sort, setSort] = React.useState<SortKey>("newest");
@@ -722,6 +736,9 @@ export function BoardView({
             notes={notesBy[open.id] ?? open.notes}
             onNotes={(n) => editNotes(open.id, n)}
             notesReady={notesReady}
+            onSave={(override) => void save(open.id, override)}
+            busy={reading === open.id ? "reading" : saving === "saving" ? "saving" : ""}
+            aiError={aiError}
             referredBy={referrersOf(open, applicants)}
             onClose={() => setOpen(null)}
           />
