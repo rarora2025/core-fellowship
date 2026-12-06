@@ -11,6 +11,7 @@ import { sanitizeProfile, type StudentProfile } from "@/lib/profile";
 import { judgeInterest } from "@/lib/server/interest-ai";
 import { sendBoardCancellation } from "@/lib/server/invites";
 import { bookingFor } from "@/lib/server/portal";
+import { currentUser, isBoardEmail } from "@/lib/server/session";
 import { store } from "@/lib/server/store";
 
 /**
@@ -57,6 +58,9 @@ export function checkBoardPassword(password: string) {
 
 export async function onBoard() {
   if (await developerAccess()) return true;
+  // Signed in with Google as one of the people who run it.
+  const user = await currentUser();
+  if (user && isBoardEmail(user.email)) return true;
   const real = process.env.BOARD_PASSWORD;
   if (!real) return false;
   const got = (await cookies()).get(BOARD_COOKIE)?.value ?? "";
@@ -180,7 +184,6 @@ export async function cancelFromBoard(applicationId: string, note: string) {
     id: applicationId,
     name: str(a.name),
     email: str(a.email),
-    token: (await store.tokenFor(applicationId)) ?? undefined,
   };
   const sent = await sendBoardCancellation(student, slot, note.trim().slice(0, 600));
   return { ok: true as const, emailed: !sent.skipped && sent.sent > 0 && !sent.error, name: student.name || student.email };

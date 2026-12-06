@@ -15,6 +15,14 @@ export const siteConfig = {
 };
 
 
+/**
+ * The site's Google sign-in ID (Google Cloud → Google Auth Platform → Clients).
+ * Public, not a secret: it's in every page that shows the button.
+ * NEXT_PUBLIC_GOOGLE_CLIENT_ID overrides it.
+ */
+export const googleClientId =
+  process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "568536727656-eltdd6e5fdlb51p95pd014pjike66fnl.apps.googleusercontent.com";
+
 export const applyLinks = {
   student: { label: "Apply as a Student", href: "/apply/student" },
 } as const;

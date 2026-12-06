@@ -7,7 +7,8 @@ import {
 } from "@/lib/applications/student";
 import { checkProfileField, profileFields, sanitizeProfile } from "@/lib/profile";
 import { resumeExists, saveStudentApplication } from "@/lib/server/submissions";
-import { createPortalToken, saveProfile, SESSION_COOKIE, sessionCookie } from "@/lib/server/portal";
+import { saveProfile } from "@/lib/server/portal";
+import { currentUser } from "@/lib/server/session";
 import { store } from "@/lib/server/store";
 
 export const runtime = "nodejs";
@@ -18,6 +19,9 @@ export const runtime = "nodejs";
  * and referenced here by id.
  */
 export async function POST(request: Request) {
+  // Applying needs a Google sign-in, and the application is for that email whatever the browser sends.
+  const user = await currentUser();
+  if (!user) return NextResponse.json({ ok: false, error: "Sign in with Google first." }, { status: 401 });
   let parsed: Partial<StudentApplication>;
   try {
     parsed = await request.json();
@@ -29,7 +33,7 @@ export async function POST(request: Request) {
   // the browser, and saved a second time as "the application diamond".
   const sanitized = sanitizeProfile(parsed.profile);
   const profile = { ...sanitized, firstDiamond: sanitized.diamond };
-  const application: StudentApplication = { ...emptyStudentApplication, ...parsed, profile };
+  const application: StudentApplication = { ...emptyStudentApplication, ...parsed, email: user.email, profile };
   const errors: Record<string, string> = { ...validateStudentApplication(application) };
   for (const f of profileFields) {
     const msg = checkProfileField(f, profile);
@@ -42,14 +46,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, errors }, { status: 422 });
   }
 
-  // Already applied from this email? No second application. And no signing
-  // in either: typing someone's email must never open their portal. They
-  // get back in with the private link from when they applied.
+  // Already applied from this email? No second application: their portal has it.
   if (await store.applicationIdForEmail(application.email)) {
-    return NextResponse.json(
-      { ok: false, alreadyApplied: true, error: "You've already applied with this email. Use the private link from when you applied to get back in." },
-      { status: 409 }
-    );
+    return NextResponse.json({ ok: false, alreadyApplied: true, error: "You've already applied. Your portal has your application." }, { status: 409 });
   }
 
   // The profile lives in its own table, so the portal can edit it later.
@@ -58,13 +57,6 @@ export async function POST(request: Request) {
   const id = await saveStudentApplication(rest);
   await saveProfile(id, profile);
 
-  // Sign the student into their portal right away, and hand back a
-  // private link they can use to get back in later.
-  const token = await createPortalToken(id);
-  const res = NextResponse.json(
-    { ok: true, id, portalUrl: `/portal/enter?key=${token}`, next: "/portal/interview" },
-    { status: 201 }
-  );
-  res.cookies.set(SESSION_COOKIE, token, sessionCookie);
-  return res;
+  // They're already signed in with Google, so their portal is open to them straight away.
+  return NextResponse.json({ ok: true, id, next: "/portal/interview" }, { status: 201 });
 }

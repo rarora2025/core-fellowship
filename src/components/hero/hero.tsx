@@ -2,7 +2,7 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 
-import { StartCard, WelcomeBack } from "@/components/hero/start-card";
+import { ContinueCard, StartCard, WelcomeBack } from "@/components/hero/start-card";
 import { Circle, Marker, Note, Underline } from "@/components/hero/hand-drawn";
 import type { Accent } from "@/components/hero/accents";
 import { CoreWord } from "@/components/hero/core-word";
@@ -16,10 +16,13 @@ import { heroContent } from "@/content/site";
 export function Hero({
   accent = "marker",
   returning = null,
+  signedIn = null,
 }: {
   accent?: Accent;
   /** Someone who has already applied, in this browser. */
   returning?: { first: string } | null;
+  /** Signed in with Google but hasn't applied yet. */
+  signedIn?: { email: string } | null;
 }) {
   const reduce = !!useReducedMotion();
   const rise = (delay: number, y = 16) => ({
@@ -60,7 +63,7 @@ export function Hero({
         </motion.h1>
 
         <motion.div {...rise(0.6, 24)} className="mt-10 w-full max-w-[420px]">
-          {returning ? <WelcomeBack first={returning.first} /> : <StartCard />}
+          {returning ? <WelcomeBack first={returning.first} /> : signedIn ? <ContinueCard email={signedIn.email} /> : <StartCard />}
         </motion.div>
       </div>
     </section>

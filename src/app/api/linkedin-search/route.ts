@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 
 import { linkedinSearchAvailable, searchLinkedIn } from "@/lib/server/linkedin-search";
+import { currentUser } from "@/lib/server/session";
 
 export const runtime = "nodejs";
 
 /** POST { name, gradYear, major } → { available, results } */
 export async function POST(request: Request) {
+  if (!(await currentUser())) return NextResponse.json({ available: false, results: [] }, { status: 401 });
   if (!linkedinSearchAvailable()) return NextResponse.json({ available: false, results: [] });
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   const name = typeof body.name === "string" ? body.name.slice(0, 80) : "";

@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 
 import { judgeInterest } from "@/lib/server/interest-ai";
+import { currentUser } from "@/lib/server/session";
 
 export const runtime = "nodejs";
 
@@ -24,6 +25,8 @@ function allowed(ip: string) {
 
 export async function POST(request: Request) {
   const none = NextResponse.json({ ai: false });
+  // Signed-in applicants only, so nobody else can run up the AI bill.
+  if (!(await currentUser())) return NextResponse.json({ ai: false }, { status: 401 });
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
   if (!allowed(ip)) return NextResponse.json({ ai: false }, { status: 429 });
   const body = (await request.json().catch(() => ({}))) as { chain?: unknown };

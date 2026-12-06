@@ -1,16 +1,17 @@
 import Link from "next/link";
 import { ArrowRight, CalendarPlus, Check, Pencil } from "lucide-react";
 
+import { GoogleButton } from "@/components/auth/google-button";
 import { CoreBulb } from "@/components/brand/core-bulb";
 import { Marker } from "@/components/hero/hand-drawn";
 import { BookingTicket } from "@/components/portal/booking-ticket";
-import { CopyLink } from "@/components/portal/copy-link";
 import { portalCard, portalTitle, ticketButton } from "@/components/portal/ui";
 import { Button } from "@/components/ui/button";
 import { profileQuestions, sideOrder } from "@/content/profile";
 import { applyLinks } from "@/content/site";
 import { interestHeadline, isAnswered, profileProgress, type ProfileField } from "@/lib/profile";
 import { bookingFor, currentStudent, readProfile } from "@/lib/server/portal";
+import { currentUser } from "@/lib/server/session";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -33,28 +34,30 @@ function Tags({ label, values }: { label: string; values: string[] }) {
   );
 }
 
-export default async function PortalHome({ searchParams }: { searchParams: Promise<{ link?: string }> }) {
-  const { link } = await searchParams;
+export default async function PortalHome() {
   const me = await currentStudent();
 
   if (!me) {
+    const user = await currentUser();
     return (
       <main id="main" className="mx-auto flex min-h-[calc(100svh-4rem)] max-w-[560px] flex-col items-center justify-center px-5 text-center">
         <span className="mb-7 grid size-16 place-items-center rounded-[20px] bg-cta text-white">
           <CoreBulb className="h-9 w-auto" />
         </span>
-        <h1 className={portalTitle}>{link === "invalid" ? "That link didn't work." : "Your portal opens after you apply."}</h1>
+        <h1 className={portalTitle}>{user ? "Your portal opens after you apply." : "Sign in to open your portal."}</h1>
         <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-muted-foreground">
-          {link === "invalid"
-            ? "Use the private link from when you applied, or reach out and we'll send it again."
-            : "Apply in about five minutes, then book your conversation here."}
+          {user ? "Apply in about five minutes, then book your conversation here." : "Use the Columbia or Barnard Google account you applied with."}
         </p>
-        <Button asChild variant="cta" size="lg" className="mt-9 h-12 rounded-xl px-8">
-          <Link href={applyLinks.student.href}>
-            Start your application
-            <ArrowRight className="transition-transform duration-300 group-hover/button:translate-x-0.5" />
-          </Link>
-        </Button>
+        {user ? (
+          <Button asChild variant="cta" size="lg" className="mt-9 h-12 rounded-xl px-8">
+            <Link href={applyLinks.student.href}>
+              Start your application
+              <ArrowRight className="transition-transform duration-300 group-hover/button:translate-x-0.5" />
+            </Link>
+          </Button>
+        ) : (
+          <GoogleButton className="mt-9 w-full max-w-[360px]" />
+        )}
       </main>
     );
   }
@@ -183,13 +186,9 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
         <span className="text-muted-foreground">
           Signed in as <span className="text-foreground">{me.email}</span>
         </span>
-        <CopyLink path={`/portal/enter?key=${me.token}`} />
-      </div>
-      <div className="mt-2 flex flex-col gap-1 px-1 text-[13px] text-subtle-foreground sm:flex-row sm:items-center sm:justify-between">
-        <p>Your private link gets you back in on another device. Keep it to yourself.</p>
         <form action="/portal/leave" method="post">
-          <button type="submit" className="underline-offset-4 hover:text-foreground hover:underline">
-            Not you? Sign out
+          <button type="submit" className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+            Sign out
           </button>
         </form>
       </div>

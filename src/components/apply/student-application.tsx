@@ -129,10 +129,10 @@ const cardClass =
  * type as the homepage. Moving forward rises in from below; going
  * back plays the same motion in reverse.
  */
-export function StudentApplicationForm({ initialEmail = "" }: { initialEmail?: string }) {
+export function StudentApplicationForm({ initialEmail = "", initialName = "" }: { initialEmail?: string; initialName?: string }) {
   const reduce = !!useReducedMotion();
   const [[index, direction], setPage] = React.useState<[number, 1 | -1]>([0, 1]);
-  const [data, setData] = React.useState<StudentApplication>({ ...emptyStudentApplication, email: initialEmail });
+  const [data, setData] = React.useState<StudentApplication>({ ...emptyStudentApplication, email: initialEmail, name: initialName });
   const [error, setError] = React.useState<string | null>(null);
   const [status, setStatus] = React.useState<"idle" | "sending" | "sent" | "failed">("idle");
   const [hydrated, setHydrated] = React.useState(false);
@@ -140,11 +140,17 @@ export function StudentApplicationForm({ initialEmail = "" }: { initialEmail?: s
   React.useEffect(() => {
     const draft = readDraft();
     if (draft) {
-      setData({ ...draft.data, email: initialEmail || draft.data.email });
+      // A draft left by someone else on this browser isn't theirs: start fresh.
+      const theirs = !initialEmail || !draft.data.email || draft.data.email.toLowerCase() === initialEmail.toLowerCase();
+      if (!theirs) {
+        setHydrated(true);
+        return;
+      }
+      setData({ ...draft.data, email: initialEmail || draft.data.email, name: draft.data.name || initialName });
       setPage([draft.index, 1]);
     }
     setHydrated(true);
-  }, [initialEmail]);
+  }, [initialEmail, initialName]);
 
   React.useEffect(() => {
     if (hydrated && status !== "sent") writeDraft({ data, index });

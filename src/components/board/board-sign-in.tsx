@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 
+import { GoogleButton } from "@/components/auth/google-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { portalCard, portalTitle } from "@/components/portal/ui";
@@ -32,14 +33,13 @@ export function BoardSignIn({ configured }: { configured: boolean }) {
   return (
     <main id="main" className="mx-auto flex min-h-[calc(100svh-4rem)] max-w-[460px] flex-col items-center justify-center px-5 text-center">
       <h1 className={portalTitle}>Board</h1>
-      <p className="mt-3 text-[15px] text-muted-foreground">
-        {configured ? "For the people running interviews." : "The board isn't switched on yet. Set BOARD_PASSWORD first."}
-      </p>
+      <p className="mt-3 text-[15px] text-muted-foreground">For the people running interviews. Sign in with your Columbia Google account.</p>
+      <GoogleButton boardOnly className="mt-8 w-full max-w-[360px]" />
       {configured && (
-        <form onSubmit={submit} className={cn(portalCard, "mt-8 w-full p-4 text-left")}>
+        <form onSubmit={submit} className={cn(portalCard, "mt-4 w-full p-4 text-left")}>
+          <p className="px-1 pb-2 text-[13px] text-muted-foreground">Or use the board password</p>
           <Input
             type="password"
-            autoFocus
             aria-label="Board password"
             placeholder="Password"
             autoComplete="current-password"
