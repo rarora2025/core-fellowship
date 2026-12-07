@@ -113,6 +113,23 @@ export function diamondFromShape(s: Shape): Diamond {
   return { archetype: archetypeAt({ x, y }), x, y, shape: s, place: { x, y }, skills: null, mismatch: false, source: "interview", version: 2 };
 }
 
+/**
+ * The boost applicants are promised: the Fellows this person referred (by
+ * name), matched by the email they gave for each referral. `decisionOf`
+ * says how the board has called someone. Nobody boosts themselves.
+ */
+export function fellowsReferredBy<P extends { id: string; name: string; email: string; referrals: { email: string }[] }>(
+  a: P,
+  everyone: P[],
+  decisionOf: (p: P) => Decision,
+): string[] {
+  const named = new Set(a.referrals.map((r) => r.email.trim().toLowerCase()).filter(Boolean));
+  if (!named.size) return [];
+  return everyone
+    .filter((o) => o.id !== a.id && decisionOf(o) === "fellow" && named.has(o.email.trim().toLowerCase()))
+    .map((o) => o.name || o.email);
+}
+
 /** True once something has been written down (the AI has nothing to read otherwise). */
 export const hasWriting = (n: InterviewNotes) => !!(n.strengths.trim() || n.fascination.trim() || n.environment.trim() || n.notes.trim() || n.granola.trim());
 

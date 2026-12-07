@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ExternalLink, FileText } from "lucide-react";
 
-import { Interest, ReferralStars, Row, Section, envWords } from "@/components/board/board-view";
+import { BoostBolts, Interest, ReferralStars, Row, Section, envWords } from "@/components/board/board-view";
 import { ArchetypeBlock, InterviewSection, savingWords, useNotes } from "@/components/board/interview-notes-ui";
 import { sideOrder, sides } from "@/content/profile";
 import { formatDay, formatRange, placeOf } from "@/lib/interviews";
@@ -21,11 +21,14 @@ export function InterviewView({
   a,
   notesReady,
   referredBy,
+  boosts,
   next,
 }: {
   a: Applicant;
   notesReady: boolean;
   referredBy: string[];
+  /** Fellows this person referred. */
+  boosts: string[];
   next: { id: string; name: string } | null;
 }) {
   const { notesBy, editNotes, saving, save, reading, aiError } = useNotes(() => ({ [a.id]: a.notes }));
@@ -58,6 +61,7 @@ export function InterviewView({
           <h1 className="font-display text-[clamp(1.6rem,1.3rem+1.2vw,2.2rem)] font-bold leading-tight tracking-[-0.02em]">
             {a.name || a.email}
             <ReferralStars count={referredBy.length} className="ml-2 text-[18px]" />
+            <BoostBolts fellows={boosts} className="ml-2 text-[18px]" />
           </h1>
           <p className="text-[14.5px] text-muted-foreground">
             {[a.gradYear && (a.gradYear === "Grad student" ? "Grad student" : `Class of ${a.gradYear}`), a.major].filter(Boolean).join(" · ")}
@@ -115,6 +119,7 @@ export function InterviewView({
             <Row label="Work auth" values={p.workAuth} />
             {a.referrals.length > 0 && <Row label="Would refer" values={a.referrals.map((r) => r.name || r.email)} />}
             {referredBy.length > 0 && <Row label="Referred by" values={referredBy} />}
+            {boosts.length > 0 && <Row label="Boost from" values={boosts} />}
           </Section>
           <div className="flex flex-wrap gap-2 border-t border-border pt-6">
             {a.resumeId && (

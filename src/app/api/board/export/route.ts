@@ -1,6 +1,6 @@
 import { environmentPairs, interestDepth } from "@/content/profile";
 import { archetypes } from "@/lib/archetype";
-import { decisions, diamondFromShape } from "@/lib/interview-notes";
+import { decisions, diamondFromShape, fellowsReferredBy } from "@/lib/interview-notes";
 import { interestHeadline } from "@/lib/profile";
 import { formatSlot, placeOf } from "@/lib/interviews";
 import { loadApplicants, onBoard } from "@/lib/server/board";
@@ -18,7 +18,7 @@ export async function GET() {
     "Name", "Email", "Grad year", "Major", "Archetype", "Archetype when they applied", "Placement and skills disagree",
     "Technical", "Creative", "Operational", "Social", "Top 1% interest", "How niche", "Interest, step by step",
     "Where they can work", "Work authorization", "How they like to work", "Company size", "LinkedIn", "Links",
-    "Would refer", "Referred by", "Interview", "Interview place", "Applied",
+    "Would refer", "Referred by", "Boost (Fellows they referred)", "Interview", "Interview place", "Applied",
     "Decision", "Archetype from the interview", "Super strengths", "Fascination", "Environment", "Interview notes", "Granola summary",
   ];
   const rows = people.map((p) => [
@@ -45,6 +45,7 @@ export async function GET() {
       .filter((o) => o.id !== p.id && o.referrals.some((r) => r.email.trim().toLowerCase() === p.email.trim().toLowerCase()))
       .map((o) => o.name || o.email)
       .join("; "),
+    fellowsReferredBy(p, people, (o) => o.notes.decision).join("; "),
     p.booking ? formatSlot(p.booking) : "", p.booking ? placeOf(p.booking).label : "", p.receivedAt.slice(0, 10),
     decisions.find((d) => d.key === p.notes.decision && d.key)?.label ?? "",
     p.notes.shape ? archetypes[diamondFromShape(p.notes.shape).archetype].name : "",

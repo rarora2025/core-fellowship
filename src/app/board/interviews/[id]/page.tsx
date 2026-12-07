@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { InterviewView } from "@/components/board/interview-view";
+import { fellowsReferredBy } from "@/lib/interview-notes";
 import { loadApplicants, notesReady, onBoard } from "@/lib/server/board";
 
 export const metadata: Metadata = { title: "Interview" };
@@ -27,5 +28,7 @@ export default async function InterviewPage({ params }: { params: Promise<{ id: 
     ? applicants.filter((o) => o.id !== a.id && o.referrals.some((r) => r.email.trim().toLowerCase() === email)).map((o) => o.name || o.email)
     : [];
 
-  return <InterviewView a={a} notesReady={ready} referredBy={referredBy} next={next ? { id: next.id, name: next.name || next.email } : null} />;
+  const boosts = fellowsReferredBy(a, applicants, (o) => o.notes.decision);
+
+  return <InterviewView a={a} notesReady={ready} referredBy={referredBy} boosts={boosts} next={next ? { id: next.id, name: next.name || next.email } : null} />;
 }

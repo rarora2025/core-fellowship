@@ -3,7 +3,7 @@
 import * as React from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
-import { ArrowRight, ChevronDown, ExternalLink, FileText, Search, Star, X } from "lucide-react";
+import { ArrowRight, ChevronDown, ExternalLink, FileText, Search, Star, X, Zap } from "lucide-react";
 
 import { CoreBulb } from "@/components/brand/core-bulb";
 import { Input } from "@/components/ui/input";
@@ -13,7 +13,7 @@ import { environmentPairs, interestDepth, sideOrder, sides } from "@/content/pro
 import { archetypes } from "@/lib/archetype";
 import { dayParts, formatDay, formatRange, formatShortDay, formatTime, placeOf } from "@/lib/interviews";
 import { ArchetypeBlock, InterviewSection, SavingPill, useNotes } from "@/components/board/interview-notes-ui";
-import { hasNotes, type InterviewNotes } from "@/lib/interview-notes";
+import { fellowsReferredBy, hasNotes, type InterviewNotes } from "@/lib/interview-notes";
 import { interestHeadline, type StudentProfile } from "@/lib/profile";
 import type { Applicant } from "@/lib/server/board";
 import { cn } from "@/lib/utils";
@@ -247,6 +247,21 @@ export function ReferralStars({ count, className }: { count: number; className?:
   );
 }
 
+/** A red bolt for each Fellow they referred: the boost applicants are promised. */
+export function BoostBolts({ fellows, className }: { fellows: string[]; className?: string }) {
+  if (!fellows.length) return null;
+  const said = `Boost: referred ${fellows.join(", ")}, now ${fellows.length === 1 ? "a Fellow" : "Fellows"}`;
+  return (
+    <span className={cn("inline-flex shrink-0 items-center gap-0.5 align-middle text-red-500", className)} title={said}>
+      <span className="sr-only">{said}</span>
+      {Array.from({ length: Math.min(fellows.length, 5) }, (_, i) => (
+        <Zap key={i} className="size-[0.9em] fill-current" aria-hidden="true" />
+      ))}
+      {fellows.length > 5 && <span className="text-[0.8em] font-semibold">+{fellows.length - 5}</span>}
+    </span>
+  );
+}
+
 function Person({
   a,
   notes,
@@ -256,6 +271,7 @@ function Person({
   busy,
   aiError,
   referredBy,
+  boosts,
   onClose,
 }: {
   a: Applicant;
@@ -266,6 +282,8 @@ function Person({
   busy: "" | "saving" | "reading";
   aiError: string;
   referredBy: string[];
+  /** Fellows this person referred. */
+  boosts: string[];
   onClose: () => void;
 }) {
   const reduce = !!useReducedMotion();
@@ -313,6 +331,7 @@ function Person({
                 <h2 className="font-display text-[22px] font-bold leading-tight tracking-[-0.02em]">
                   {a.name || a.email}
                   <ReferralStars count={referredBy.length} className="ml-2 text-[16px] text-amber-300" />
+                  <BoostBolts fellows={boosts} className="ml-2 rounded-full bg-white px-1.5 py-0.5 text-[14px]" />
                 </h2>
                 <p className="mt-0.5 text-[13.5px] text-white/85">
                   {[a.gradYear && (a.gradYear === "Grad student" ? "Grad student" : `Class of ${a.gradYear}`), a.major, a.email].filter(Boolean).join(" · ")}
@@ -409,6 +428,7 @@ function Person({
               {a.referrals.length > 0 && <Row label="Would refer" values={a.referrals.map((r) => r.name || r.email)} />}
               {/* Applicants are told a referral that becomes a Fellow boosts the referrer: these are the people to boost. */}
               {referredBy.length > 0 && <Row label="Referred by" values={referredBy} />}
+              {boosts.length > 0 && <Row label="Boost from" values={boosts} />}
               <Row label="Applied" values={[new Date(a.receivedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })]} />
             </Section>
           </div>
@@ -464,6 +484,8 @@ export function BoardView({
 }) {
   const reduce = !!useReducedMotion();
   const { notesBy, editNotes, saving, save, reading, aiError } = useNotes(() => Object.fromEntries(applicants.map((a) => [a.id, a.notes])));
+  // The boost follows the Fellow call as it stands on this page, so it shows the moment someone is marked.
+  const boostsOf = (a: Applicant) => fellowsReferredBy(a, applicants, (o) => (notesBy[o.id] ?? o.notes).decision);
   const [q, setQ] = React.useState("");
   const [stat, setStat] = React.useState<StatKey>("all");
   const [sort, setSort] = React.useState<SortKey>("newest");
@@ -659,6 +681,7 @@ export function BoardView({
                           <span className="flex min-w-0 items-center gap-1.5 text-[15px] font-medium">
                             <span className="truncate">{a.name || a.email}</span>
                             <ReferralStars count={referrersOf(a, applicants).length} className="text-[13px]" />
+                            <BoostBolts fellows={boostsOf(a)} className="text-[13px]" />
                             {notesBy[a.id]?.decision === "fellow" && (
                               <span className="shrink-0 rounded-full bg-emerald-600/12 px-2 py-px text-[11.5px] font-semibold text-emerald-700 dark:text-emerald-300">Fellow</span>
                             )}
@@ -741,6 +764,7 @@ export function BoardView({
             busy={reading === open.id ? "reading" : saving === "saving" ? "saving" : ""}
             aiError={aiError}
             referredBy={referrersOf(open, applicants)}
+            boosts={boostsOf(open)}
             onClose={() => setOpen(null)}
           />
         )}
