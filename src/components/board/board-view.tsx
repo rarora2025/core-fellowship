@@ -230,36 +230,51 @@ export function referrersOf(a: Applicant, everyone: Applicant[]) {
     .map((o) => o.name || o.email);
 }
 
-/** One star for each person who referred them (five at most, then a number). */
-export function ReferralStars({ count, className }: { count: number; className?: string }) {
-  if (!count) return null;
+/** One icon with its count to the left; with nothing to count it is an empty outline, or left out. */
+function CountMark({
+  count,
+  said,
+  icon: Icon,
+  tone,
+  cutout,
+  className,
+}: {
+  count: number;
+  said: string;
+  icon: typeof Star;
+  tone: string;
+  cutout?: boolean;
+  className?: string;
+}) {
+  if (!count && !cutout) return null;
   return (
     <span
-      className={cn("inline-flex shrink-0 items-center gap-0.5 align-middle text-amber-500", className)}
-      title={`Referred by ${count} ${count === 1 ? "person" : "people"}`}
+      className={cn("inline-flex shrink-0 items-center gap-0.5 align-middle", count ? tone : "text-muted-foreground/50", className)}
+      title={said}
     >
-      <span className="sr-only">{`Referred by ${count} ${count === 1 ? "person" : "people"}`}</span>
-      {Array.from({ length: Math.min(count, 5) }, (_, i) => (
-        <Star key={i} className="size-[0.85em] fill-current" aria-hidden="true" />
-      ))}
-      {count > 5 && <span className="text-[0.8em] font-semibold">+{count - 5}</span>}
+      <span className="sr-only">{said}</span>
+      {count > 0 && (
+        <span className="text-[0.8em] font-semibold tabular-nums leading-none" aria-hidden="true">
+          {count}
+        </span>
+      )}
+      <Icon className={cn("size-[0.9em]", count ? "fill-current" : "fill-none stroke-[1.75]")} aria-hidden="true" />
     </span>
   );
 }
 
-/** A red bolt for each Fellow they referred: the boost applicants are promised. */
-export function BoostBolts({ fellows, className }: { fellows: string[]; className?: string }) {
-  if (!fellows.length) return null;
-  const said = `Boost: referred ${fellows.join(", ")}, now ${fellows.length === 1 ? "a Fellow" : "Fellows"}`;
-  return (
-    <span className={cn("inline-flex shrink-0 items-center gap-0.5 align-middle text-red-500", className)} title={said}>
-      <span className="sr-only">{said}</span>
-      {Array.from({ length: Math.min(fellows.length, 5) }, (_, i) => (
-        <Zap key={i} className="size-[0.9em] fill-current" aria-hidden="true" />
-      ))}
-      {fellows.length > 5 && <span className="text-[0.8em] font-semibold">+{fellows.length - 5}</span>}
-    </span>
-  );
+/** A star with how many people referred them. */
+export function ReferralStars({ count, className, cutout }: { count: number; className?: string; cutout?: boolean }) {
+  const said = count ? `Referred by ${count} ${count === 1 ? "person" : "people"}` : "No one has referred them yet";
+  return <CountMark count={count} said={said} icon={Star} tone="text-amber-600 dark:text-amber-400" cutout={cutout} className={className} />;
+}
+
+/** A red bolt with how many Fellows they referred: the boost applicants are promised. */
+export function BoostBolts({ fellows, className, cutout }: { fellows: string[]; className?: string; cutout?: boolean }) {
+  const said = fellows.length
+    ? `Boost: referred ${fellows.join(", ")}, now ${fellows.length === 1 ? "a Fellow" : "Fellows"}`
+    : "No boost yet: nobody they referred is a Fellow";
+  return <CountMark count={fellows.length} said={said} icon={Zap} tone="text-red-600 dark:text-red-400" cutout={cutout} className={className} />;
 }
 
 function Person({
@@ -486,14 +501,6 @@ export function BoardView({
   const { notesBy, editNotes, saving, save, reading, aiError } = useNotes(() => Object.fromEntries(applicants.map((a) => [a.id, a.notes])));
   // The boost follows the Fellow call as it stands on this page, so it shows the moment someone is marked.
   const boostsOf = (a: Applicant) => fellowsReferredBy(a, applicants, (o) => (notesBy[o.id] ?? o.notes).decision);
-  /** How many stars and bolts someone has (each kind draws five at most, then a number). */
-  const marksOf = (a: Applicant) => {
-    const drawn = (n: number) => (n > 5 ? 6.5 : n);
-    return drawn(referrersOf(a, applicants).length) + drawn(boostsOf(a).length);
-  };
-  /** Room for the widest set of marks, kept left of the table where the page has no margin for it. */
-  const most = Math.max(0, ...applicants.map(marksOf));
-  const gutter = most ? Math.min(64, Math.ceil(most * 14)) + 10 : 0;
   const [q, setQ] = React.useState("");
   const [stat, setStat] = React.useState<StatKey>("all");
   const [sort, setSort] = React.useState<SortKey>("newest");
@@ -649,7 +656,7 @@ export function BoardView({
       )}
 
       {/* The table */}
-      <div className="mt-6 grid gap-8 pl-[var(--gutter)] xl:pl-0" style={{ "--gutter": `${gutter}px` } as React.CSSProperties}>
+      <div className="mt-6 grid gap-8 pl-10 sm:pl-[72px] xl:pl-0">
         {pools.map(([name, people]) => (
           <motion.section
             key={`${group}:${name}`}
@@ -676,12 +683,10 @@ export function BoardView({
                 {people.map((a) => (
                   <li key={a.id} className="relative">
                     {/* Stars and bolts sit outside the table, to the left of the row */}
-                    {marksOf(a) > 0 && (
-                      <span className="absolute right-full top-1/2 mr-3.5 flex w-max max-w-[64px] -translate-y-1/2 flex-wrap items-center justify-end gap-x-1 gap-y-0.5">
-                        <ReferralStars count={referrersOf(a, applicants).length} className="text-[14px]" />
-                        <BoostBolts fellows={boostsOf(a)} className="text-[14px]" />
-                      </span>
-                    )}
+                    <span className="absolute right-full top-1/2 mr-3.5 flex -translate-y-1/2 flex-col items-end gap-1.5 sm:flex-row sm:items-center sm:gap-1">
+                      <ReferralStars count={referrersOf(a, applicants).length} cutout className="w-[30px] justify-end text-[16px]" />
+                      <BoostBolts fellows={boostsOf(a)} cutout className="w-[30px] justify-end text-[16px]" />
+                    </span>
                     <button
                       type="button"
                       onClick={() => setOpen(a)}
