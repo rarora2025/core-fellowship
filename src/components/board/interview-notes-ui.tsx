@@ -98,6 +98,11 @@ export function useNotes(initial: () => Record<string, InterviewNotes>) {
       clearTimeout(waiting.current[id]?.timer);
       const notes = override ?? latest.current[id];
       if (!notes) return;
+      // Asked to hand the archetype back to the AI with nothing written: say so, and leave it as it is.
+      if (override && !hasWriting(override)) {
+        setAiError("Write some notes first, then the AI can read them.");
+        return;
+      }
       if (override) setNotesBy((all) => ({ ...all, [id]: override }));
       setAiError("");
       setSaving("saving");
@@ -342,7 +347,9 @@ export function ArchetypeBlock({
                   <span className="font-medium text-foreground">Read from your notes by AI.</span> {notes.reason}
                 </>
               ) : (
-                <span className="font-medium text-foreground">Set by hand.</span>
+                <>
+                  <span className="font-medium text-foreground">Set by hand,</span> so saving notes won&apos;t change it.
+                </>
               )}{" "}
               {applied && (
                 <>
@@ -353,6 +360,7 @@ export function ArchetypeBlock({
           ) : (
             aiError && <p className="mt-2 text-[13.5px] text-muted-foreground">{aiError}</p>
           )}
+          {read && !reading && aiError && <p className="mt-2 text-[13.5px] text-muted-foreground">{aiError}</p>}
           {!read && !reading && applied?.mismatch && applied.skills && (
             <p className="mt-3 rounded-xl bg-amber-500/10 px-3 py-2 text-[13.5px] text-amber-800 dark:text-amber-200">
               Placed themselves as a {archetypes[archetypeAt(applied.place)].name}, but their skills read more like a{" "}
@@ -360,14 +368,26 @@ export function ArchetypeBlock({
             </p>
           )}
           {ready && (
-            <button
-              type="button"
-              onClick={() => setChanging((v) => !v)}
-              aria-expanded={changing}
-              className="mt-3 inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-border px-3.5 text-[13.5px] transition-colors hover:bg-muted"
-            >
-              {changing ? "Done" : "Change archetype"}
-            </button>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setChanging((v) => !v)}
+                aria-expanded={changing}
+                className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-border px-3.5 text-[13.5px] transition-colors hover:bg-muted"
+              >
+                {changing ? "Done" : "Change archetype"}
+              </button>
+              {/* A hand-set archetype shuts the AI out, so the way back is right here, not tucked away. */}
+              {onAskAi && notes.shapeBy === "you" && !reading && (
+                <button
+                  type="button"
+                  onClick={onAskAi}
+                  className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-violet-600 px-3.5 text-[13.5px] font-medium text-white transition-opacity hover:opacity-90"
+                >
+                  Let the AI read the notes
+                </button>
+              )}
+            </div>
           )}
         </div>
       </div>
@@ -425,11 +445,6 @@ export function ArchetypeBlock({
                 className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
               >
                 Back to how they applied
-              </button>
-            )}
-            {onAskAi && notes.shapeBy === "you" && (
-              <button type="button" onClick={onAskAi} className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-                Let the AI read the notes instead
               </button>
             )}
           </div>
