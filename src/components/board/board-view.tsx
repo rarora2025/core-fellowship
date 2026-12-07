@@ -249,7 +249,7 @@ function CountMark({
   if (!count && !cutout) return null;
   return (
     <span
-      className={cn("inline-flex shrink-0 items-center gap-0.5 align-middle", count ? tone : "text-muted-foreground/50", className)}
+      className={cn("inline-flex shrink-0 items-center gap-0.5 align-middle", count ? tone : "text-brand/40", className)}
       title={said}
     >
       <span className="sr-only">{said}</span>
@@ -266,15 +266,15 @@ function CountMark({
 /** A star with how many people referred them. */
 export function ReferralStars({ count, className, cutout }: { count: number; className?: string; cutout?: boolean }) {
   const said = count ? `Referred by ${count} ${count === 1 ? "person" : "people"}` : "No one has referred them yet";
-  return <CountMark count={count} said={said} icon={Star} tone="text-amber-600 dark:text-amber-400" cutout={cutout} className={className} />;
+  return <CountMark count={count} said={said} icon={Star} tone="text-brand-deep" cutout={cutout} className={className} />;
 }
 
-/** A red bolt with how many Fellows they referred: the boost applicants are promised. */
+/** A bolt with how many Fellows they referred: the boost applicants are promised. */
 export function BoostBolts({ fellows, className, cutout }: { fellows: string[]; className?: string; cutout?: boolean }) {
   const said = fellows.length
     ? `Boost: referred ${fellows.join(", ")}, now ${fellows.length === 1 ? "a Fellow" : "Fellows"}`
     : "No boost yet: nobody they referred is a Fellow";
-  return <CountMark count={fellows.length} said={said} icon={Zap} tone="text-red-600 dark:text-red-400" cutout={cutout} className={className} />;
+  return <CountMark count={fellows.length} said={said} icon={Zap} tone="text-columbia-ink" cutout={cutout} className={className} />;
 }
 
 function Person({
@@ -344,8 +344,8 @@ function Person({
               <Avatar name={a.name || a.email} size="lg" />
               <div className="min-w-0">
                 <h2 className="font-display text-[22px] font-bold leading-tight tracking-[-0.02em]">
-                  <ReferralStars count={referredBy.length} className="mr-2 text-[16px] text-amber-300" />
-                  <BoostBolts fellows={boosts} className="mr-2 rounded-full bg-white px-1.5 py-0.5 text-[14px]" />
+                  <ReferralStars count={referredBy.length} className="mr-2 text-[16px] text-white" />
+                  <BoostBolts fellows={boosts} className="mr-2 text-[16px] text-white" />
                   {a.name || a.email}
                 </h2>
                 <p className="mt-0.5 text-[13.5px] text-white/85">
