@@ -122,7 +122,7 @@ const iconButton =
   "grid size-10 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-300 hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 const cardClass =
-  "w-full rounded-[22px] border border-border bg-card p-2 shadow-[0_1px_2px_rgb(var(--shadow-color)/0.05),0_24px_48px_-24px_rgb(var(--shadow-color)/0.25)]";
+  "w-full rounded-[22px] border border-border bg-card p-2";
 
 /**
  * Student application, one question per screen, in the same card and
@@ -274,7 +274,7 @@ export function StudentApplicationForm({ initialEmail = "", initialName = "" }: 
         transition={{ duration: 1.2, ease: easeOutSoft }}
         className="flex flex-col items-center text-center"
       >
-        <span className="mb-7 grid size-16 place-items-center rounded-[20px] bg-cta text-white shadow-[0_16px_32px_-16px_rgb(var(--shadow-color)/0.5)]">
+        <span className="mb-7 grid size-16 place-items-center rounded-[20px] bg-cta text-white">
           <CoreBulb lightUp delay={0.4} className="h-9 w-auto" />
         </span>
         <h1 className="font-display text-[clamp(2rem,1.5rem+1.8vw,2.8rem)] font-bold leading-[1.1] tracking-[-0.03em]">

@@ -137,7 +137,7 @@ export function SkillsGrid({
           {value ? (
             <motion.span
               aria-hidden="true"
-              className="pointer-events-none absolute z-10 -ml-[13px] -mt-[13px] size-[26px] rounded-full border-[3px] border-white bg-cta shadow-[0_4px_14px_-2px_rgb(var(--shadow-color)/0.45)]"
+              className="pointer-events-none absolute z-10 -ml-[13px] -mt-[13px] size-[26px] rounded-full border-[3px] border-white bg-cta"
               initial={reduce ? false : { scale: 0.4, opacity: 0 }}
               animate={{ scale: 1, opacity: 1, left: toPct(value).left, top: toPct(value).top }}
               transition={{ scale: { duration: 0.35, ease: easeOutSoft }, opacity: { duration: 0.2 }, left: { duration: 0 }, top: { duration: 0 } }}
@@ -145,7 +145,7 @@ export function SkillsGrid({
             />
           ) : (
             <span className="pointer-events-none absolute inset-0 grid place-items-center">
-              <span className="rounded-full bg-background/85 px-3 py-1.5 text-[13px] text-muted-foreground shadow-[0_1px_2px_rgb(var(--shadow-color)/0.08)]">
+              <span className="rounded-full bg-background/85 px-3 py-1.5 text-[13px] text-muted-foreground">
                 Tap anywhere to place yourself
               </span>
             </span>

@@ -249,7 +249,7 @@ export function ResumeUpload({
               initial={reduce ? false : { rotate: -4, y: 8 }}
               animate={{ rotate: 0, y: 0 }}
               transition={{ duration: 0.8, ease: easeOutSoft }}
-              className="relative block h-[118px] w-[92px] shrink-0 overflow-hidden rounded-md bg-white shadow-[0_1px_2px_rgba(15,44,74,0.08),0_8px_24px_-8px_rgba(15,44,74,0.25)] ring-1 ring-black/5"
+              className="relative block h-[118px] w-[92px] shrink-0 overflow-hidden rounded-md bg-white ring-1 ring-black/5"
             >
               {thumb ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -318,7 +318,7 @@ function Sheet({ lifted, scanning, fill = 1 }: { lifted?: boolean; scanning?: bo
       <motion.span
         animate={{ y: lifted ? -6 : 0, rotate: lifted ? -3 : 0 }}
         transition={{ duration: 0.5, ease: easeOutSoft }}
-        className="absolute inset-0 overflow-hidden rounded-md bg-white shadow-[0_6px_18px_-8px_rgba(15,44,74,0.3)] ring-1 ring-black/5 transition-transform group-hover:-translate-y-0.5"
+        className="absolute inset-0 overflow-hidden rounded-md bg-white ring-1 ring-black/5 transition-transform group-hover:-translate-y-0.5"
       >
         <SheetLines fill={fill} />
         {scanning && (

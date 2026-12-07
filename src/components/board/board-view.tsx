@@ -280,12 +280,13 @@ function Person({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  // Pills that sit on the header's blue.
   const link =
-    "inline-flex h-10 items-center gap-1.5 rounded-full border border-border px-4 text-[14px] transition-colors hover:bg-muted";
+    "inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/40 px-4 text-[14px] font-medium text-white transition-colors hover:bg-white/10";
 
   return (
     <motion.div
-      className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-stretch justify-center bg-black/45 backdrop-blur-[2px] lg:items-center lg:p-5"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -295,125 +296,125 @@ function Person({
         role="dialog"
         aria-modal="true"
         aria-label={a.name}
-        initial={{ x: reduce ? 0 : 48, opacity: 0 }}
-        animate={{ x: 0, opacity: 1 }}
-        exit={{ x: reduce ? 0 : 48, opacity: 0 }}
-        transition={{ duration: 0.45, ease: easeOutSoft }}
+        initial={{ y: reduce ? 0 : 16, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        exit={{ y: reduce ? 0 : 16, opacity: 0 }}
+        transition={{ duration: 0.35, ease: easeOutSoft }}
         onClick={(e) => e.stopPropagation()}
-        className="h-full w-full max-w-[580px] overflow-y-auto bg-background shadow-[-24px_0_48px_-24px_rgb(var(--shadow-color)/0.4)]"
+        className="flex h-full w-full max-w-[1360px] flex-col overflow-hidden bg-background lg:h-auto lg:max-h-[calc(100svh-2.5rem)] lg:rounded-[24px] lg:border lg:border-border"
       >
-        {/* Header band, like the booking card */}
-        <div className="relative overflow-hidden bg-cta px-6 pb-6 pt-5 text-white sm:px-8">
-          <CoreBulb className="pointer-events-none absolute -right-2 -top-3 h-36 w-auto text-white/15" />
-          <div className="relative flex justify-end">
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close"
-              autoFocus
-              className="-mr-2 grid size-10 place-items-center rounded-full text-white/85 transition-colors hover:bg-white/15 hover:text-white"
-            >
-              <X className="size-[18px]" />
-            </button>
-          </div>
-          <div className="relative flex items-center gap-4">
-            <Avatar name={a.name || a.email} size="lg" />
-            <div className="min-w-0">
-              <h2 className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">
-                {a.name || a.email}
-                <ReferralStars count={referredBy.length} className="ml-2 text-[18px] text-amber-300" />
-              </h2>
-              <p className="mt-0.5 text-[14px] text-white/85">
-                {[a.gradYear && (a.gradYear === "Grad student" ? "Grad student" : `Class of ${a.gradYear}`), a.major].filter(Boolean).join(" · ")}
-              </p>
+        {/* Header band: who they are, when they're booked, their files, in one row */}
+        <div className="relative shrink-0 overflow-hidden bg-cta px-5 py-4 text-white sm:px-7">
+          <CoreBulb className="pointer-events-none absolute -right-2 -top-6 h-32 w-auto text-white/15" />
+          <div className="relative flex flex-wrap items-center gap-x-5 gap-y-3">
+            <div className="flex min-w-0 items-center gap-3.5">
+              <Avatar name={a.name || a.email} size="lg" />
+              <div className="min-w-0">
+                <h2 className="font-display text-[22px] font-bold leading-tight tracking-[-0.02em]">
+                  {a.name || a.email}
+                  <ReferralStars count={referredBy.length} className="ml-2 text-[16px] text-amber-300" />
+                </h2>
+                <p className="mt-0.5 text-[13.5px] text-white/85">
+                  {[a.gradYear && (a.gradYear === "Grad student" ? "Grad student" : `Class of ${a.gradYear}`), a.major, a.email].filter(Boolean).join(" · ")}
+                </p>
+              </div>
             </div>
-          </div>
-          <div className="relative mt-5 flex items-center gap-3 rounded-2xl bg-white/12 p-3">
-            {a.booking ? (
-              <>
-                <DateTile iso={a.booking.start} on />
-                <div className="min-w-0 text-[14px]">
-                  <p className="font-medium">
-                    {formatDay(a.booking.start)}, {formatRange(a.booking)}
-                  </p>
-                  <p className="text-white/80">
-                    {placeOf(a.booking).label}
-                  </p>
-                </div>
-              </>
-            ) : (
-              <p className="px-1 text-[14px] text-white/85">Hasn&apos;t booked a conversation yet.</p>
-            )}
+            <div className="flex items-center gap-2.5 rounded-2xl bg-white/12 px-3 py-2 text-[13.5px]">
+              {a.booking ? (
+                <>
+                  <DateTile iso={a.booking.start} on />
+                  <div className="min-w-0">
+                    <p className="font-medium">
+                      {formatDay(a.booking.start)}, {formatRange(a.booking)}
+                    </p>
+                    <p className="text-white/80">{placeOf(a.booking).label}</p>
+                  </div>
+                </>
+              ) : (
+                <p className="px-1 text-white/85">Hasn&apos;t booked a conversation yet.</p>
+              )}
+            </div>
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              {a.resumeId && (
+                <a href={`/api/board/resume/${a.resumeId}`} target="_blank" rel="noreferrer" className={cn(link, "bg-white font-medium text-[#1d4f99] hover:bg-white/90")}>
+                  <FileText className="size-4" aria-hidden="true" />
+                  Resume
+                </a>
+              )}
+              {a.linkedin && (
+                <a href={a.linkedin} target="_blank" rel="noreferrer" className={link}>
+                  LinkedIn
+                  <ExternalLink className="size-3.5 opacity-80" aria-hidden="true" />
+                </a>
+              )}
+              {a.links.map((l) => (
+                <a key={l} href={l} target="_blank" rel="noreferrer" className={link}>
+                  {l.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "").slice(0, 28)}
+                  <ExternalLink className="size-3.5 opacity-80" aria-hidden="true" />
+                </a>
+              ))}
+              {notesReady && (
+                <Link href={`/board/interviews/${a.id}`} className={link}>
+                  Full screen
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close"
+                autoFocus
+                className="grid size-10 place-items-center rounded-full text-white/85 transition-colors hover:bg-white/15 hover:text-white"
+              >
+                <X className="size-[18px]" />
+              </button>
+            </div>
           </div>
         </div>
 
-        <div className="grid gap-7 px-6 py-7 sm:px-8">
-          {notesReady && (
-            <Link
-              href={`/board/interviews/${a.id}`}
-              className="inline-flex h-10 items-center gap-1.5 justify-self-start rounded-full bg-foreground px-4 text-[14px] font-medium text-background transition-opacity hover:opacity-90"
-            >
-              Open full screen for the interview
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </Link>
-          )}
-          <InterviewSection notes={notes} onNotes={onNotes} ready={notesReady} onSave={() => onSave()} busy={busy} />
-          <ArchetypeBlock
-            applied={p.diamond}
-            notes={notes}
-            onNotes={onNotes}
-            ready={notesReady}
-            reading={busy === "reading"}
-            aiError={aiError}
-            onAskAi={() => onSave({ ...notes, shapeBy: "", reason: "" })}
-          />
-          <Section title="Most fluent in">
-            {sideOrder.map((side) => (
-              <Row key={side} label={sides[side].label} values={p.skills[side]} />
-            ))}
-          </Section>
-          {p.interest.length > 0 && (
-            <Section title="Top 1% interest">
-              <Interest p={p} />
-            </Section>
-          )}
-          <Section title="How they like to work">
-            <Row label="Style" values={envWords(p)} />
-            <Row label="Company size" values={p.companySize.map((c) => (c === "No preference" ? "Any size" : c))} />
-          </Section>
-          <Section title="Logistics">
-            <Row label="Where" values={p.location} />
-            <Row label="Work auth" values={p.workAuth} />
-            {a.referrals.length > 0 && <Row label="Would refer" values={a.referrals.map((r) => r.name || r.email)} />}
-            {/* Applicants are told a referral that becomes a Fellow boosts the referrer: these are the people to boost. */}
-            {referredBy.length > 0 && <Row label="Referred by" values={referredBy} />}
-          </Section>
-
-          <div className="flex flex-wrap gap-2 border-t border-border pt-6">
-            {a.resumeId && (
-              <a href={`/api/board/resume/${a.resumeId}`} target="_blank" rel="noreferrer" className={cn(link, "border-cta bg-cta font-medium text-white hover:bg-cta/90")}>
-                <FileText className="size-4" aria-hidden="true" />
-                Resume
-              </a>
+        {/* Everything about them at once: who they are, what they said, your notes */}
+        <div className="grid min-h-0 flex-1 gap-x-8 gap-y-7 overflow-y-auto px-5 py-6 sm:px-7 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1.15fr)] lg:overflow-hidden">
+          <div className="grid content-start gap-6 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+            <ArchetypeBlock
+              applied={p.diamond}
+              notes={notes}
+              onNotes={onNotes}
+              ready={notesReady}
+              size={260}
+              stacked
+              reading={busy === "reading"}
+              aiError={aiError}
+              onAskAi={() => onSave({ ...notes, shapeBy: "", reason: "" })}
+            />
+            {p.interest.length > 0 && (
+              <Section title="Top 1% interest">
+                <Interest p={p} />
+              </Section>
             )}
-            {a.linkedin && (
-              <a href={a.linkedin} target="_blank" rel="noreferrer" className={link}>
-                LinkedIn
-                <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden="true" />
-              </a>
-            )}
-            {a.links.map((l) => (
-              <a key={l} href={l} target="_blank" rel="noreferrer" className={link}>
-                {l.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "").slice(0, 32)}
-                <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden="true" />
-              </a>
-            ))}
           </div>
-          <div className="-mt-3">
-            <p className="select-all text-[14px]">{a.email}</p>
-            <p className={cn(quiet, "mt-0.5")}>
-              Applied {new Date(a.receivedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
-            </p>
+
+          <div className="grid content-start gap-6 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+            <Section title="Most fluent in">
+              {sideOrder.map((side) => (
+                <Row key={side} label={sides[side].label} values={p.skills[side]} />
+              ))}
+            </Section>
+            <Section title="How they like to work">
+              <Row label="Style" values={envWords(p)} />
+              <Row label="Company size" values={p.companySize.map((c) => (c === "No preference" ? "Any size" : c))} />
+            </Section>
+            <Section title="Logistics">
+              <Row label="Where" values={p.location} />
+              <Row label="Work auth" values={p.workAuth} />
+              {a.referrals.length > 0 && <Row label="Would refer" values={a.referrals.map((r) => r.name || r.email)} />}
+              {/* Applicants are told a referral that becomes a Fellow boosts the referrer: these are the people to boost. */}
+              {referredBy.length > 0 && <Row label="Referred by" values={referredBy} />}
+              <Row label="Applied" values={[new Date(a.receivedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })]} />
+            </Section>
+          </div>
+
+          <div className="grid content-start lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+            <InterviewSection notes={notes} onNotes={onNotes} ready={notesReady} onSave={() => onSave()} busy={busy} compact />
           </div>
         </div>
       </motion.aside>

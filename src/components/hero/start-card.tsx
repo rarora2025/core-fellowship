@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { applyLinks } from "@/content/site";
 
 const card =
-  "w-full rounded-[22px] border border-border bg-card p-2 text-left shadow-[0_1px_2px_rgb(var(--shadow-color)/0.05),0_24px_48px_-24px_rgb(var(--shadow-color)/0.25)]";
+  "w-full rounded-[22px] border border-border bg-card p-2 text-left";
 
 /**
  * The start of the student application, sitting right in the hero:
@@ -60,7 +60,7 @@ export function ContinueCard({ email }: { email: string }) {
 /** In place of the start card for someone who has already applied. */
 export function WelcomeBack({ first }: { first: string }) {
   return (
-    <div className="w-full rounded-[22px] border border-border bg-card p-2 text-left shadow-[0_1px_2px_rgb(var(--shadow-color)/0.05),0_24px_48px_-24px_rgb(var(--shadow-color)/0.25)]">
+    <div className="w-full rounded-[22px] border border-border bg-card p-2 text-left">
       <div className="px-3 pb-3 pt-4 sm:px-4">
         <p className="text-[17px] font-medium tracking-[-0.01em]">Welcome back{first ? `, ${first}` : ""}.</p>
         <p className="mt-1 text-[14px] text-muted-foreground">You&apos;ve applied. Your profile and your conversation are in your portal.</p>

@@ -2,7 +2,7 @@ import { Navbar } from "@/components/site/navbar";
 import { Hero } from "@/components/hero/hero";
 import { accents, type Accent } from "@/components/hero/accents";
 import { HowBubble } from "@/components/site/how-bubble";
-import { onBoard } from "@/lib/server/board";
+import { onBoard, signedIn } from "@/lib/server/board";
 import { currentStudent } from "@/lib/server/portal";
 import { currentUser } from "@/lib/server/session";
 
@@ -18,7 +18,7 @@ export default async function Home({
   const first = me?.name.trim().split(/\s+/)[0] ?? "";
   return (
     <>
-      <Navbar board={await onBoard()} />
+      <Navbar board={await onBoard()} signedIn={await signedIn()} />
       <main id="main">
         <Hero
           accent={accent}

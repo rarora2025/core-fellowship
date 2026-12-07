@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { CoreMark } from "@/components/brand/core-mark";
 import { ThemeToggle } from "@/components/site/theme-toggle";
-import { onBoard } from "@/lib/server/board";
+import { onBoard, signedIn } from "@/lib/server/board";
 
 const navLink = "whitespace-nowrap rounded-full px-2.5 py-2 sm:px-3 text-[14px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground";
 
@@ -12,7 +12,7 @@ const navLink = "whitespace-nowrap rounded-full px-2.5 py-2 sm:px-3 text-[14px] 
  * Board link.
  */
 export async function PortalHeader({ board = false }: { board?: boolean }) {
-  const boardLink = !board && (await onBoard());
+  const [boardLink, canSignOut] = await Promise.all([!board && onBoard(), signedIn()]);
   return (
     <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur-xl">
       <nav aria-label="Portal" className="mx-auto flex h-16 max-w-[960px] items-center justify-between px-5 sm:px-8">
@@ -35,6 +35,13 @@ export async function PortalHeader({ board = false }: { board?: boolean }) {
                 </Link>
               )}
             </>
+          )}
+          {canSignOut && (
+            <form action="/portal/leave" method="post">
+              <button type="submit" className={navLink}>
+                Sign out
+              </button>
+            </form>
           )}
           <ThemeToggle />
         </div>

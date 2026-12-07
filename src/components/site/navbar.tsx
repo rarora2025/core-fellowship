@@ -8,7 +8,7 @@ import { ThemeToggle } from "@/components/site/theme-toggle";
 import { easeOutSoft } from "@/components/motion/easing";
 import { cn } from "@/lib/utils";
 
-export function Navbar({ board = false }: { board?: boolean }) {
+export function Navbar({ board = false, signedIn = false }: { board?: boolean; signedIn?: boolean }) {
   const [scrolled, setScrolled] = React.useState(false);
   const { scrollY } = useScroll();
   useMotionValueEvent(scrollY, "change", (y) => setScrolled(y > 12));
@@ -35,6 +35,16 @@ export function Navbar({ board = false }: { board?: boolean }) {
             >
               Board
             </Link>
+          )}
+          {signedIn && (
+            <form action="/portal/leave" method="post">
+              <button
+                type="submit"
+                className="rounded-full px-3 py-2 text-[14px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                Sign out
+              </button>
+            </form>
           )}
           <ThemeToggle />
         </div>

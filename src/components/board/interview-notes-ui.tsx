@@ -151,7 +151,7 @@ export function SavingPill({ saving }: { saving: Saving }) {
     <p
       role="status"
       className={cn(
-        "fixed bottom-4 right-4 z-[60] rounded-full px-3.5 py-1.5 text-[13px] shadow-lg",
+        "fixed bottom-4 right-4 z-[60] rounded-full px-3.5 py-1.5 text-[13px]",
         saving === "failed"
           ? "bg-destructive text-white"
           : "bg-foreground text-background",
@@ -176,12 +176,15 @@ export function InterviewSection({
   ready,
   onSave,
   busy = "",
+  compact = false,
 }: {
   notes: InterviewNotes;
   onNotes: (n: InterviewNotes) => void;
   /** The Save button: saves now, and the AI then reads the notes into the archetype. */
   onSave: () => void;
   busy?: "" | "saving" | "reading";
+  /** Shorter boxes, so the whole section fits a pop-up without scrolling. */
+  compact?: boolean;
   ready: boolean;
 }) {
   const set = <K extends keyof InterviewNotes>(
@@ -204,15 +207,14 @@ export function InterviewSection({
       </section>
     );
   return (
-    <section className="grid gap-4">
+    <section className={cn("grid", compact ? "gap-3" : "gap-4")}>
       <h3 className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
         Interview notes
       </h3>
       {interviewPrompts.map(({ key, label, hint }) => (
         <label key={key} className="grid gap-1.5">
           <span className="text-[14px] font-medium">{label}</span>
-          <textarea
-            rows={2}
+          <textarea rows={compact ? 1 : 2}
             value={notes[key]}
             onChange={(e) => set(key, e.target.value)}
             placeholder={hint}
@@ -222,8 +224,7 @@ export function InterviewSection({
       ))}
       <label className="grid gap-1.5">
         <span className="text-[14px] font-medium">Notes</span>
-        <textarea
-          rows={5}
+        <textarea rows={compact ? 3 : 5}
           value={notes.notes}
           onChange={(e) => set("notes", e.target.value)}
           placeholder="Anything else worth remembering"
@@ -232,8 +233,7 @@ export function InterviewSection({
       </label>
       <label className="grid gap-1.5">
         <span className="text-[14px] font-medium">Granola summary</span>
-        <textarea
-          rows={3}
+        <textarea rows={compact ? 2 : 3}
           value={notes.granola}
           onChange={(e) => set("granola", e.target.value)}
           placeholder="Paste the Granola notes or their link here after the interview"

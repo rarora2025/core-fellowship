@@ -49,7 +49,7 @@ export function BookingTicket({
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.8, ease: easeOutSoft }}
       className={cn(
-        "relative overflow-hidden rounded-[24px] bg-cta text-white shadow-[0_24px_48px_-24px_rgb(var(--shadow-color)/0.45)]",
+        "relative overflow-hidden rounded-[24px] bg-cta text-white",
         className
       )}
       aria-label="Your conversation"

@@ -68,6 +68,12 @@ export async function onBoard() {
   return got.length === want.length && timingSafeEqual(Buffer.from(got), Buffer.from(want));
 }
 
+/** Signed in at all (with Google, or with the board password): the top bar then offers Sign out. */
+export async function signedIn() {
+  if (await currentUser()) return true;
+  return !!(await cookies()).get(BOARD_COOKIE)?.value;
+}
+
 export const boardCookie = {
   httpOnly: true,
   sameSite: "lax" as const,
