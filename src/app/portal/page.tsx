@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { profileQuestions, sideOrder } from "@/content/profile";
 import { applyLinks } from "@/content/site";
 import { interestHeadline, isAnswered, profileProgress, type ProfileField } from "@/lib/profile";
+import { isOpen } from "@/lib/interviews";
 import { bookingFor, currentStudent, readProfile } from "@/lib/server/portal";
 import { currentUser } from "@/lib/server/session";
 import { cn } from "@/lib/utils";
@@ -121,9 +122,11 @@ export default async function PortalHome() {
             <CalendarPlus className="size-4" aria-hidden="true" />
             Add to calendar
           </a>
-          <Link href="/portal/interview?change=1" className={ticketButton.outline}>
-            Change time
-          </Link>
+          {isOpen(booking) && (
+            <Link href="/portal/interview?change=1" className={ticketButton.outline}>
+              Change time
+            </Link>
+          )}
         </BookingTicket>
       ) : (
         <section className={cn(portalCard, "relative mt-8 overflow-hidden p-6 sm:p-7")} aria-label="Your conversation">
@@ -186,11 +189,6 @@ export default async function PortalHome() {
         <span className="text-muted-foreground">
           Signed in as <span className="text-foreground">{me.email}</span>
         </span>
-        <form action="/portal/leave" method="post">
-          <button type="submit" className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-            Sign out
-          </button>
-        </form>
       </div>
     </main>
   );

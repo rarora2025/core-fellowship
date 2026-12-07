@@ -126,7 +126,15 @@ export function useNotes(initial: () => Record<string, InterviewNotes>) {
         // Whatever was typed while it was reading is kept; only the shape changes.
         const now = latest.current[id] ?? notes;
         if (now.shapeBy === "you") return;
-        const next: InterviewNotes = { ...now, shape: b.read.shape, shapeBy: b.read.shape ? "ai" : "", reason: b.read.shape ? b.read.reason : "" };
+        const next: InterviewNotes = b.read.shape
+          ? {
+              ...now,
+              shape: b.read.shape,
+              shapeBy: "ai",
+              reason: b.read.reason,
+              prev: now.shapeBy === "ai" && now.prev ? now.prev : { shape: now.shape, shapeBy: now.shape ? "you" : "" },
+            }
+          : { ...now, shape: null, shapeBy: "", reason: "", prev: null };
         setNotesBy((all) => ({ ...all, [id]: next }));
         if (!b.read.shape) setAiError(b.read.reason);
         await send(id, next);
@@ -328,7 +336,12 @@ export function ArchetypeBlock({
   const read = notes.shape ? diamondFromShape(notes.shape) : null;
   const shown = read ?? applied;
   if (!shown) return null;
-  const byHand = (shape: NonNullable<InterviewNotes["shape"]>) => onNotes({ ...notes, shape, shapeBy: "you", reason: "" });
+  const byHand = (shape: NonNullable<InterviewNotes["shape"]>) => onNotes({ ...notes, shape, shapeBy: "you", reason: "", prev: null });
+  // Back to how it stood before the AI changed it, and kept there: saving notes won't change it again.
+  const revert = () => {
+    const was = notes.prev?.shape ?? applied?.shape ?? null;
+    onNotes({ ...notes, shape: was, shapeBy: was ? "you" : "", reason: "", prev: null });
+  };
   const ALL: ArchetypeKey[] = [...RING, "allrounder"];
   return (
     <section className="grid gap-3">
@@ -377,6 +390,15 @@ export function ArchetypeBlock({
               >
                 {changing ? "Done" : "Change archetype"}
               </button>
+              {notes.shapeBy === "ai" && !reading && (
+                <button
+                  type="button"
+                  onClick={revert}
+                  className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-border px-3.5 text-[13.5px] transition-colors hover:bg-muted"
+                >
+                  Revert
+                </button>
+              )}
               {/* A hand-set archetype shuts the AI out, so the way back is right here, not tucked away. */}
               {onAskAi && notes.shapeBy === "you" && !reading && (
                 <button
@@ -441,7 +463,7 @@ export function ArchetypeBlock({
             {notes.shape && (
               <button
                 type="button"
-                onClick={() => onNotes({ ...notes, shape: null, shapeBy: "", reason: "" })}
+                onClick={() => onNotes({ ...notes, shape: null, shapeBy: "", reason: "", prev: null })}
                 className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
               >
                 Back to how they applied

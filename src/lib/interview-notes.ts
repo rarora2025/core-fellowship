@@ -27,6 +27,8 @@ export type InterviewNotes = {
   shapeBy: "" | "ai" | "you";
   /** The AI's one line on what in the notes moved the picture. */
   reason: string;
+  /** How it stood before the AI changed it, so the change can be reverted. Only kept while the AI's read stands. */
+  prev: { shape: Shape | null; shapeBy: "" | "you" } | null;
   decision: Decision;
 };
 
@@ -39,6 +41,7 @@ export const emptyNotes: InterviewNotes = {
   shape: null,
   shapeBy: "",
   reason: "",
+  prev: null,
   decision: "",
 };
 
@@ -68,6 +71,11 @@ function shape(v: unknown): Shape | null {
   return out;
 }
 
+function before(p: Record<string, unknown>): InterviewNotes["prev"] {
+  const s = shape(p.shape);
+  return { shape: s, shapeBy: s ? "you" : "" };
+}
+
 /** Anything (stored JSON, a request) into clean notes. */
 export function sanitizeNotes(input: unknown): InterviewNotes {
   const n = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
@@ -82,6 +90,7 @@ export function sanitizeNotes(input: unknown): InterviewNotes {
     // A shape saved before the AI existed was set by hand.
     shapeBy: s ? (n.shapeBy === "ai" ? "ai" : "you") : "",
     reason: s && n.shapeBy === "ai" ? text(n.reason, 300).replace(/\s+/g, " ").trim() : "",
+    prev: s && n.shapeBy === "ai" && n.prev && typeof n.prev === "object" ? before(n.prev as Record<string, unknown>) : null,
     decision: n.decision === "fellow" || n.decision === "not_now" ? n.decision : "",
   };
 }
