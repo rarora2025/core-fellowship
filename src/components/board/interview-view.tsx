@@ -59,9 +59,9 @@ export function InterviewView({
       <header className="mt-4">
         <div className="min-w-0">
           <h1 className="font-display text-[clamp(1.6rem,1.3rem+1.2vw,2.2rem)] font-bold leading-tight tracking-[-0.02em]">
+            <ReferralStars count={referredBy.length} className="mr-2 text-[18px]" />
+            <BoostBolts fellows={boosts} className="mr-2 text-[18px]" />
             {a.name || a.email}
-            <ReferralStars count={referredBy.length} className="ml-2 text-[18px]" />
-            <BoostBolts fellows={boosts} className="ml-2 text-[18px]" />
           </h1>
           <p className="text-[14.5px] text-muted-foreground">
             {[a.gradYear && (a.gradYear === "Grad student" ? "Grad student" : `Class of ${a.gradYear}`), a.major].filter(Boolean).join(" · ")}

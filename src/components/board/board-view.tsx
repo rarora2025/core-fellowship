@@ -329,9 +329,9 @@ function Person({
               <Avatar name={a.name || a.email} size="lg" />
               <div className="min-w-0">
                 <h2 className="font-display text-[22px] font-bold leading-tight tracking-[-0.02em]">
+                  <ReferralStars count={referredBy.length} className="mr-2 text-[16px] text-amber-300" />
+                  <BoostBolts fellows={boosts} className="mr-2 rounded-full bg-white px-1.5 py-0.5 text-[14px]" />
                   {a.name || a.email}
-                  <ReferralStars count={referredBy.length} className="ml-2 text-[16px] text-amber-300" />
-                  <BoostBolts fellows={boosts} className="ml-2 rounded-full bg-white px-1.5 py-0.5 text-[14px]" />
                 </h2>
                 <p className="mt-0.5 text-[13.5px] text-white/85">
                   {[a.gradYear && (a.gradYear === "Grad student" ? "Grad student" : `Class of ${a.gradYear}`), a.major, a.email].filter(Boolean).join(" · ")}
@@ -486,6 +486,14 @@ export function BoardView({
   const { notesBy, editNotes, saving, save, reading, aiError } = useNotes(() => Object.fromEntries(applicants.map((a) => [a.id, a.notes])));
   // The boost follows the Fellow call as it stands on this page, so it shows the moment someone is marked.
   const boostsOf = (a: Applicant) => fellowsReferredBy(a, applicants, (o) => (notesBy[o.id] ?? o.notes).decision);
+  /** How many stars and bolts someone has (each kind draws five at most, then a number). */
+  const marksOf = (a: Applicant) => {
+    const drawn = (n: number) => (n > 5 ? 6.5 : n);
+    return drawn(referrersOf(a, applicants).length) + drawn(boostsOf(a).length);
+  };
+  /** Room for the widest set of marks, kept left of the table where the page has no margin for it. */
+  const most = Math.max(0, ...applicants.map(marksOf));
+  const gutter = most ? Math.min(64, Math.ceil(most * 14)) + 10 : 0;
   const [q, setQ] = React.useState("");
   const [stat, setStat] = React.useState<StatKey>("all");
   const [sort, setSort] = React.useState<SortKey>("newest");
@@ -641,7 +649,7 @@ export function BoardView({
       )}
 
       {/* The table */}
-      <div className="mt-6 grid gap-8">
+      <div className="mt-6 grid gap-8 pl-[var(--gutter)] xl:pl-0" style={{ "--gutter": `${gutter}px` } as React.CSSProperties}>
         {pools.map(([name, people]) => (
           <motion.section
             key={`${group}:${name}`}
@@ -656,7 +664,7 @@ export function BoardView({
                 <span className="rounded-full bg-columbia-soft px-2 py-0.5 text-[12px] font-semibold text-brand-deep dark:bg-brand/15">{people.length}</span>
               </h2>
             )}
-            <div className={cn(portalCard, "overflow-hidden p-1.5")}>
+            <div className={cn(portalCard, "p-1.5")}>
               <div className={cn("hidden gap-4 px-3.5 pb-2 pt-2.5 md:grid", tableCols, quiet)} aria-hidden="true">
                 <span>Name</span>
                 <span>Year</span>
@@ -666,7 +674,14 @@ export function BoardView({
               </div>
               <ul className="divide-y divide-border">
                 {people.map((a) => (
-                  <li key={a.id}>
+                  <li key={a.id} className="relative">
+                    {/* Stars and bolts sit outside the table, to the left of the row */}
+                    {marksOf(a) > 0 && (
+                      <span className="absolute right-full top-1/2 mr-3.5 flex w-max max-w-[64px] -translate-y-1/2 flex-wrap items-center justify-end gap-x-1 gap-y-0.5">
+                        <ReferralStars count={referrersOf(a, applicants).length} className="text-[14px]" />
+                        <BoostBolts fellows={boostsOf(a)} className="text-[14px]" />
+                      </span>
+                    )}
                     <button
                       type="button"
                       onClick={() => setOpen(a)}
@@ -680,8 +695,6 @@ export function BoardView({
                         <span className="min-w-0">
                           <span className="flex min-w-0 items-center gap-1.5 text-[15px] font-medium">
                             <span className="truncate">{a.name || a.email}</span>
-                            <ReferralStars count={referrersOf(a, applicants).length} className="text-[13px]" />
-                            <BoostBolts fellows={boostsOf(a)} className="text-[13px]" />
                             {notesBy[a.id]?.decision === "fellow" && (
                               <span className="shrink-0 rounded-full bg-emerald-600/12 px-2 py-px text-[11.5px] font-semibold text-emerald-700 dark:text-emerald-300">Fellow</span>
                             )}
