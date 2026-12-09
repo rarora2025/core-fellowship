@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createHash, createHmac, createPublicKey, timingSafeEqual, verify } from "node:crypto";
+import { createHash, createHmac, createPublicKey, randomBytes, timingSafeEqual, verify } from "node:crypto";
 import { cookies } from "next/headers";
 
 import { team } from "@/content/interviews";
@@ -8,9 +8,12 @@ import { googleClientId } from "@/content/site";
 import { isSchoolEmail } from "@/lib/applications/student";
 
 /**
- * Who is signed in. "Sign in with Google" is the only way in, for
- * applicants and for the board, so every email on the site is one Google
- * has verified. Only Columbia and Barnard accounts are let in.
+ * Who is signed in. "Sign in with Google" is the way in for the board and
+ * for coming back to a portal: Google has verified that email. For now an
+ * applicant can also start by typing their Columbia or Barnard email
+ * (`userFromEmail`): nobody has proved that address, so such a session is
+ * never let onto the board and only ever opens the application it sent
+ * itself (see `currentStudent`).
  *
  * Google hands the browser a signed pass (an ID token); the browser sends
  * it to /api/auth/google; it is checked here against Google's public keys;
@@ -18,7 +21,14 @@ import { isSchoolEmail } from "@/lib/applications/student";
  */
 export const USER_COOKIE = "core_user";
 
-export type User = { email: string; name: string };
+export type User = {
+  email: string;
+  name: string;
+  /** Google proved this email. False for someone who only typed it. */
+  verified: boolean;
+  /** For a typed email: this browser's own mark, kept on the application it sends, so no one else typing the address can open it. */
+  sid?: string;
+};
 
 export const userCookie = {
   httpOnly: true,
@@ -45,7 +55,8 @@ const sign = (body: string, key: Buffer) => createHmac("sha256", key).update(bod
 export function sessionFor(user: User) {
   const key = signingKey();
   if (!key) return null;
-  const body = b64(JSON.stringify({ e: user.email, n: user.name, x: Date.now() + userCookie.maxAge * 1000 }));
+  const how = user.verified ? { g: 1 } : { g: 0, s: user.sid ?? "" };
+  const body = b64(JSON.stringify({ e: user.email, n: user.name, x: Date.now() + userCookie.maxAge * 1000, ...how }));
   return `${body}.${sign(body, key)}`;
 }
 
@@ -60,16 +71,35 @@ export async function currentUser(): Promise<User | null> {
   const got = Buffer.from(mac);
   if (got.length !== want.length || !timingSafeEqual(got, want)) return null;
   try {
-    const p = JSON.parse(Buffer.from(body, "base64url").toString()) as { e?: unknown; n?: unknown; x?: unknown };
+    const p = JSON.parse(Buffer.from(body, "base64url").toString()) as { e?: unknown; n?: unknown; x?: unknown; g?: unknown; s?: unknown };
     if (typeof p.e !== "string" || typeof p.x !== "number" || p.x < Date.now()) return null;
-    return { email: p.e, name: typeof p.n === "string" ? p.n : "" };
+    const name = typeof p.n === "string" ? p.n : "";
+    // Cookies from before typed emails existed carry no mark: they all came from Google.
+    if (p.g !== 0) return { email: p.e, name, verified: true };
+    return typeof p.s === "string" && p.s ? { email: p.e, name, verified: false, sid: p.s } : null;
   } catch {
     return null;
   }
 }
 
-/** The people who run the board get it automatically when they sign in. */
+/** The people who run the board get it automatically when they sign in with Google. */
 export const isBoardEmail = (email: string) => team.some((t) => t.email.toLowerCase() === email.trim().toLowerCase());
+
+/* ---------- a typed email ---------- */
+
+/**
+ * Someone starting an application with only their email. Throws
+ * SignInError (with words for the person) unless it is a Columbia or
+ * Barnard address. The people who run the board always use Google.
+ */
+export function userFromEmail(raw: string): User {
+  const email = raw.trim().toLowerCase();
+  if (email.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !isSchoolEmail(email)) {
+    throw new SignInError("Use your Columbia or Barnard email.");
+  }
+  if (isBoardEmail(email)) throw new SignInError("Use Continue with Google for this account.");
+  return { email, name: "", verified: false, sid: randomBytes(16).toString("base64url") };
+}
 
 /* ---------- Google's pass ---------- */
 
@@ -125,5 +155,5 @@ export async function userFromGoogle(credential: string): Promise<User> {
   if (!email || claims.email_verified !== true || !isSchoolEmail(email) || !school) {
     throw new SignInError("Use your Columbia or Barnard Google account.");
   }
-  return { email, name: typeof claims.name === "string" ? claims.name.replace(/\s+/g, " ").trim().slice(0, 120) : "" };
+  return { email, name: typeof claims.name === "string" ? claims.name.replace(/\s+/g, " ").trim().slice(0, 120) : "", verified: true };
 }

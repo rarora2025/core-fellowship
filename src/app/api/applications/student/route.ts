@@ -19,9 +19,9 @@ export const runtime = "nodejs";
  * and referenced here by id.
  */
 export async function POST(request: Request) {
-  // Applying needs a Google sign-in, and the application is for that email whatever the browser sends.
+  // Applying needs a sign-in, and the application is for that email whatever the browser sends.
   const user = await currentUser();
-  if (!user) return NextResponse.json({ ok: false, error: "Sign in with Google first." }, { status: 401 });
+  if (!user) return NextResponse.json({ ok: false, error: "Sign in first." }, { status: 401 });
   let parsed: Partial<StudentApplication>;
   try {
     parsed = await request.json();
@@ -54,9 +54,10 @@ export async function POST(request: Request) {
   // The profile lives in its own table, so the portal can edit it later.
   const { profile: _profile, ...rest } = application;
   void _profile;
-  const id = await saveStudentApplication(rest);
+  // Someone who only typed their email: the application remembers their browser's mark, so only it opens the portal.
+  const id = await saveStudentApplication(user.verified ? rest : { ...rest, emailSession: user.sid });
   await saveProfile(id, profile);
 
-  // They're already signed in with Google, so their portal is open to them straight away.
+  // They're already signed in, so their portal is open to them straight away.
   return NextResponse.json({ ok: true, id, next: "/portal/interview" }, { status: 201 });
 }

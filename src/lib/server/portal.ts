@@ -12,7 +12,8 @@ import { store } from "@/lib/server/store";
  * local files on localhost).
  *
  * Signing in is "Sign in with Google" (src/lib/server/session.ts). The
- * student is whoever applied with the signed-in email.
+ * student is whoever applied with the signed-in email. Someone who only
+ * typed their email gets just the application that same browser sent.
  */
 
 /* ---------- identity ---------- */
@@ -35,6 +36,8 @@ export async function currentStudent(): Promise<PortalStudent | null> {
   const record = await store.getApplication(id);
   if (!record) return null;
   const a = record.application as Record<string, unknown>;
+  // A typed email proves nothing, so it opens only the application this browser sent itself.
+  if (!user.verified && (!user.sid || a.emailSession !== user.sid)) return null;
   const str = (v: unknown) => (typeof v === "string" ? v : Array.isArray(v) ? v.join(", ") : "");
   return {
     id,

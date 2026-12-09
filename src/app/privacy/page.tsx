@@ -27,7 +27,7 @@ export default function PrivacyPage() {
 
         <h2 className={h2}>What we collect</h2>
         <ul className="mt-2 grid list-disc gap-1.5 pl-5">
-          <li className={li}>Your name and your Columbia or Barnard email, from Google, when you sign in. We never see your Google password.</li>
+          <li className={li}>Your name and your Columbia or Barnard email: from Google when you sign in with it (we never see your Google password), or as you type them.</li>
           <li className={li}>
             What you put in your application: your graduation year, what you study, your LinkedIn, your resume, any links, your skills and where you
             place yourself, your top 1% interest, how you like to work, and the people you refer.

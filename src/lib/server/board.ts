@@ -60,7 +60,7 @@ export async function onBoard() {
   if (await developerAccess()) return true;
   // Signed in with Google as one of the people who run it.
   const user = await currentUser();
-  if (user && isBoardEmail(user.email)) return true;
+  if (user?.verified && isBoardEmail(user.email)) return true;
   const real = process.env.BOARD_PASSWORD;
   if (!real) return false;
   const got = (await cookies()).get(BOARD_COOKIE)?.value ?? "";

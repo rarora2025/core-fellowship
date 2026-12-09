@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
+import { EmailStart } from "@/components/auth/email-start";
 import { GoogleButton } from "@/components/auth/google-button";
 import { Button } from "@/components/ui/button";
 import { applyLinks } from "@/content/site";
@@ -12,16 +13,21 @@ const card =
 
 /**
  * The start of the student application, sitting right in the hero:
- * "Continue with Google". It's the only way in, so every applicant's email
- * is one Google has verified, and it has to be a Columbia or Barnard account.
+ * "Continue with Google", or for now a typed Columbia or Barnard email.
  */
 export function StartCard() {
   return (
     <div className={card}>
       <div className="px-3 pb-2 pt-4 text-center sm:px-4">
         <p className="text-[15px] font-medium">Start your application</p>
-        <p className="mt-1 text-[13.5px] text-muted-foreground">Use your Columbia or Barnard Google account.</p>
+        <p className="mt-1 text-[13.5px] text-muted-foreground">Use your Columbia or Barnard account.</p>
         <GoogleButton className="mt-4" />
+        <div className="flex items-center gap-3 text-[12.5px] text-subtle-foreground" aria-hidden="true">
+          <span className="h-px flex-1 bg-border" />
+          or use your email
+          <span className="h-px flex-1 bg-border" />
+        </div>
+        <EmailStart className="mt-3" />
         <p className="pb-1 text-[12.5px] text-subtle-foreground">
           <Link href="/privacy" className="underline-offset-4 hover:text-foreground hover:underline">
             What we collect and who sees it
@@ -32,7 +38,7 @@ export function StartCard() {
   );
 }
 
-/** Signed in with Google, but hasn't applied yet. */
+/** Signed in, but hasn't applied yet. */
 export function ContinueCard({ email }: { email: string }) {
   return (
     <div className={card}>

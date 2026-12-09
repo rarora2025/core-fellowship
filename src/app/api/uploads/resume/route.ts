@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 
 /** Takes one PDF as multipart field "file", checks it, stores it, returns its id. */
 export async function POST(request: Request) {
-  if (!(await currentUser())) return NextResponse.json({ ok: false, error: "Sign in with Google first." }, { status: 401 });
+  if (!(await currentUser())) return NextResponse.json({ ok: false, error: "Sign in first." }, { status: 401 });
   let file: FormDataEntryValue | null = null;
   try {
     file = (await request.formData()).get("file");
