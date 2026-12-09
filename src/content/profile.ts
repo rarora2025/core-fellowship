@@ -20,7 +20,7 @@ export const profileQuestions: readonly ProfileQuestion[] = [
   { field: "location", title: "Where could you work this summer?" },
   { field: "workAuth", title: "Can you work in the US without sponsorship?" },
   { field: "place", title: "Where do you sit?", hint: "This one is *really* important." },
-  { field: "skills", title: "What are you most fluent in?", hint: "Pick your strongest three + a couple extra if you *really* want." },
+  { field: "skills", title: "What are you most fluent in?", hint: "Pick your strongest three in each + more if you *really* want." },
   { field: "interest", title: "What's your top 1% interest?", hint: "The thing you know more about than everyone around you." },
   { field: "environment", title: "How do you like to work?" },
   { field: "companySize", title: "What size of company?" },
