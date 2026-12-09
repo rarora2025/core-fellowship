@@ -19,7 +19,7 @@ export type ProfileQuestion = { field: string; title: string; hint?: string };
 export const profileQuestions: readonly ProfileQuestion[] = [
   { field: "location", title: "Where could you work this summer?" },
   { field: "workAuth", title: "Can you work in the US without sponsorship?" },
-  { field: "place", title: "Where do you sit?", hint: "This one matters most: it decides where we place you." },
+  { field: "place", title: "Where do you sit?", hint: "This one is *really* important." },
   { field: "skills", title: "What are you most fluent in?", hint: "Pick your strongest. Up to three in each, and add your own." },
   { field: "interest", title: "What's your top 1% interest?", hint: "The thing you know more about than almost anyone around you." },
   { field: "environment", title: "How do you like to work?" },

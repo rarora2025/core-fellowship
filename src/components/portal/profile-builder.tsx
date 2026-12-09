@@ -12,6 +12,7 @@ import { easeOutSoft } from "@/components/motion/easing";
 import { portalCard } from "@/components/portal/ui";
 import { environmentPairs, profileQuestions } from "@/content/profile";
 import { checkProfileField, type ProfileField, type StudentProfile } from "@/lib/profile";
+import { Marked } from "@/components/brand/marked";
 import { cn } from "@/lib/utils";
 
 const INPUT_ID = "answer";
@@ -204,7 +205,7 @@ export function ProfileBuilder({
               id={`${INPUT_ID}-hint`}
               className="mt-3 text-balance text-[15px] text-muted-foreground"
             >
-              {question.hint}
+              <Marked text={question.hint} />
             </motion.p>
           )}
 

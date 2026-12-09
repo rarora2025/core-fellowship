@@ -34,6 +34,7 @@ import {
 } from "@/lib/applications/student";
 import { suggestEmail } from "@/lib/email-typos";
 import { checkProfileField, sanitizeProfile, type ProfileField, type StudentProfile } from "@/lib/profile";
+import { Marked } from "@/components/brand/marked";
 import { cn } from "@/lib/utils";
 
 const DRAFT_KEY = "core:student-application";
@@ -398,7 +399,7 @@ export function StudentApplicationForm({ initialEmail = "", initialName = "" }: 
               id={`${INPUT_ID}-hint`}
               className="mt-3 text-balance text-[15px] text-muted-foreground"
             >
-              {question.hint}
+              <Marked text={question.hint} />
             </motion.p>
           )}
 
