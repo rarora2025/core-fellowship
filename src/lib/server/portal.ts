@@ -77,6 +77,12 @@ export async function takenSlotIds(): Promise<string[]> {
   return Object.keys(await store.bookings());
 }
 
+/** Whether there is any time a student could book right now. */
+export async function timesAreOpen(): Promise<boolean> {
+  const [slots, taken] = await Promise.all([loadSlots(), takenSlotIds()]);
+  return slots.some((s) => isOpen(s) && !taken.includes(s.id));
+}
+
 export class BookingError extends Error {}
 
 /**
