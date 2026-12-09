@@ -112,6 +112,23 @@ const supabase = {
       body: JSON.stringify({ application_id: applicationId, profile, updated_at: new Date().toISOString() }),
     });
   },
+  /** null when the interview_notes table isn't there yet (supabase/interview-notes.sql hasn't been run). */
+  async allNotes(): Promise<Record<string, unknown> | null> {
+    try {
+      const rows: { application_id: string; notes: unknown }[] = await sb("/rest/v1/interview_notes?select=application_id,notes&limit=5000");
+      return Object.fromEntries(rows.map((r) => [r.application_id, r.notes]));
+    } catch (e) {
+      if (e instanceof SupabaseError && /\((404|400)\)|PGRST205|42P01/.test(e.message)) return null;
+      throw e;
+    }
+  },
+  async saveNotes(applicationId: string, notes: unknown) {
+    await sb("/rest/v1/interview_notes?on_conflict=application_id", {
+      method: "POST",
+      prefer: "resolution=merge-duplicates",
+      body: JSON.stringify({ application_id: applicationId, notes, updated_at: new Date().toISOString() }),
+    });
+  },
   async bookings(): Promise<Record<string, string>> {
     const rows: { slot_id: string; application_id: string }[] = await sb("/rest/v1/bookings?select=slot_id,application_id");
     return Object.fromEntries(rows.map((r) => [r.slot_id, r.application_id]));
@@ -180,6 +197,7 @@ const PROFILES = path.join(ROOT, "profiles");
 const TOKENS = path.join(ROOT, "portal", "tokens.json");
 const BOOKINGS = path.join(ROOT, "bookings.json");
 const WINDOWS = path.join(ROOT, "windows.json");
+const NOTES = path.join(ROOT, "interview-notes.json");
 
 async function readJson<T>(file: string, fallback: T): Promise<T> {
   try {
@@ -249,6 +267,16 @@ const files = {
   },
   async saveProfile(applicationId: string, profile: unknown) {
     await writeJson(path.join(PROFILES, `${applicationId}.json`), { id: applicationId, updatedAt: new Date().toISOString(), profile });
+  },
+  async allNotes(): Promise<Record<string, unknown> | null> {
+    return readJson<Record<string, unknown>>(NOTES, {});
+  },
+  async saveNotes(applicationId: string, notes: unknown) {
+    await locked(async () => {
+      const all = await readJson<Record<string, unknown>>(NOTES, {});
+      all[applicationId] = notes;
+      await writeJson(NOTES, all);
+    });
   },
   async bookings(): Promise<Record<string, string>> {
     const raw = await readJson<Record<string, { applicationId: string }>>(BOOKINGS, {});
@@ -334,6 +362,10 @@ export const store = {
   windows: () => backend.windows(),
   replaceWindows: (interviewer: InterviewerKey, from: string, to: string, windows: InterviewWindow[]) =>
     backend.replaceWindows(interviewer, from, to, windows),
+  /** Board only. Interview notes by applicant; null until the table exists. */
+  allNotes: () => backend.allNotes(),
+  saveNotes: (applicationId: string, notes: unknown) =>
+    ID.test(applicationId) ? backend.saveNotes(applicationId, notes) : Promise.reject(new Error("Not an applicant.")),
   /** Board only. */
   allApplications: () => backend.allApplications(),
   allProfiles: () => backend.allProfiles(),

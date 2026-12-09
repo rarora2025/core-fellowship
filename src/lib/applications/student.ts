@@ -20,8 +20,8 @@ export type StudentApplication = {
   major: string;
   linkedin: string;
   resume: ResumeMeta | null;
-  /** Optional: GitHub, portfolio, a project. */
-  workLink: string;
+  /** Optional: GitHub, a portfolio, a site, something they built. Up to five. */
+  links: string[];
   referrals: Referral[];
   /** The profile taps, asked inside the application. Checked with lib/profile. */
   profile: StudentProfile;
@@ -37,13 +37,13 @@ export const emptyStudentApplication: StudentApplication = {
   major: "",
   linkedin: "",
   resume: null,
-  workLink: "",
+  links: [],
   referrals: [],
   profile: emptyProfile,
 };
 
 export const studentFields: StudentField[] = [
-  "name", "email", "gradYear", "major", "linkedin", "resume", "workLink", "referrals",
+  "name", "email", "gradYear", "major", "linkedin", "resume", "links", "referrals",
 ];
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -104,10 +104,12 @@ function checkField(field: StudentField, a: StudentApplication): string | undefi
       if (!a.resume) return "Upload your resume to continue.";
       if (!resumeRules.types.includes(a.resume.type)) return "Resumes need to be a PDF.";
       return a.resume.size <= resumeRules.maxBytes ? undefined : "That file is over 5 MB.";
-    case "workLink":
-      if (!a.workLink.trim()) return undefined;
-      if (a.workLink.length > 300) return "That link is too long.";
-      return isWebLink(a.workLink) ? undefined : "That doesn't look like a link.";
+    case "links": {
+      const filled = a.links.map((l) => l.trim()).filter(Boolean);
+      if (filled.length > 5) return "Up to five links.";
+      const bad = filled.findIndex((l) => l.length > 300 || !isWebLink(l));
+      return bad >= 0 ? `Link ${bad + 1} doesn't look like a link.` : undefined;
+    }
     case "profile":
       return undefined;
     case "referrals": {
@@ -117,7 +119,7 @@ function checkField(field: StudentField, a: StudentApplication): string | undefi
       const bad = filled.findIndex((r) => !r.name.trim() || !EMAIL.test(r.email.trim()));
       if (bad >= 0) return `Add a name and a valid email for person ${bad + 1}.`;
       const outside = filled.findIndex((r) => !isSchoolEmail(r.email));
-      if (outside >= 0) return `Use a @columbia.edu email for person ${outside + 1}.`;
+      if (outside >= 0) return `Use a Columbia email for person ${outside + 1}.`;
       const emails = filled.map((r) => r.email.trim().toLowerCase());
       if (emails.includes(a.email.trim().toLowerCase())) return "That's your own email. Add someone else.";
       if (new Set(emails).size !== emails.length) return "Each person needs a different email.";

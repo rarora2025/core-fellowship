@@ -12,6 +12,7 @@ import { easeOutSoft } from "@/components/motion/easing";
 import { portalCard } from "@/components/portal/ui";
 import { environmentPairs, profileQuestions } from "@/content/profile";
 import { checkProfileField, type ProfileField, type StudentProfile } from "@/lib/profile";
+import { Marked } from "@/components/brand/marked";
 import { cn } from "@/lib/utils";
 
 const INPUT_ID = "answer";
@@ -49,12 +50,14 @@ export function ProfileBuilder({
   const field = question.field as ProfileField;
   const isLast = index === profileQuestions.length - 1;
 
-  function set<K extends ProfileField>(key: K, value: StudentProfile[K]) {
+  function set<K extends keyof StudentProfile>(key: K, value: StudentProfile[K]) {
     setData((d) => ({ ...d, [key]: value }));
     setError(null);
   }
 
   function goTo(i: number) {
+    // Each question starts at the top, so a long one never opens halfway down (phones).
+    window.scrollTo({ top: 0 });
     setError(null);
     setPage(([cur]) => [Math.min(Math.max(i, 0), profileQuestions.length - 1), i < cur ? -1 : 1]);
   }
@@ -185,7 +188,7 @@ export function ProfileBuilder({
           className="flex w-full flex-col items-center text-center"
         >
           <motion.p variants={child} custom={direction} className="mb-3 text-[13px] text-subtle-foreground">
-            {question.eyebrow ?? `${index + 1} of ${profileQuestions.length}`}
+            {index + 1} of {profileQuestions.length}
           </motion.p>
           <motion.h1
             variants={child}
@@ -202,7 +205,7 @@ export function ProfileBuilder({
               id={`${INPUT_ID}-hint`}
               className="mt-3 text-balance text-[15px] text-muted-foreground"
             >
-              {question.hint}
+              <Marked text={question.hint} />
             </motion.p>
           )}
 

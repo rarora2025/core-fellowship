@@ -3,12 +3,12 @@
 import * as React from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion, type Variants } from "framer-motion";
-import { ArrowLeft, ArrowRight, Loader2, Plus, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Loader2, Plus, TrendingUp, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ResumeUpload } from "@/components/apply/resume-upload";
-import { LinkedInFinder } from "@/components/apply/linkedin-finder";
+import { findProfiles, LinkedInFinder } from "@/components/apply/linkedin-finder";
 import { MajorPicker, resolveMajor } from "@/components/apply/text-pickers";
 import { WheelPicker } from "@/components/apply/wheel-picker";
 import { CoreBulb } from "@/components/brand/core-bulb";
@@ -16,6 +16,7 @@ import { ProfileInput, profileFieldIsWide, profileFieldSkippable } from "@/compo
 import { easeOutSoft } from "@/components/motion/easing";
 import {
   gradYears,
+  referralBoost,
   referralLimits,
   studentQuestions,
 } from "@/content/student-application";
@@ -33,6 +34,7 @@ import {
 } from "@/lib/applications/student";
 import { suggestEmail } from "@/lib/email-typos";
 import { checkProfileField, sanitizeProfile, type ProfileField, type StudentProfile } from "@/lib/profile";
+import { Marked } from "@/components/brand/marked";
 import { cn } from "@/lib/utils";
 
 const DRAFT_KEY = "core:student-application";
@@ -85,7 +87,7 @@ function clearDraft() {
  */
 type Step =
   | { kind: "app"; key: string; field: StudentField; title: string; hint?: string }
-  | { kind: "profile"; key: string; field: ProfileField; title: string; hint?: string; eyebrow?: string }
+  | { kind: "profile"; key: string; field: ProfileField; title: string; hint?: string }
   | { kind: "intro"; key: string; title: string; hint?: string };
 
 const BASICS = ["gradYear", "name", "email", "major"];
@@ -95,7 +97,7 @@ function buildSteps(skipEmail: boolean): Step[] {
     .filter((q) => !(skipEmail && q.field === "email"))
     .map((q): Step => ({ kind: "app", key: q.field, field: q.field as StudentField, title: q.title, hint: q.hint }));
   const profile = profileQuestions.map(
-    (q): Step => ({ kind: "profile", key: q.field, field: q.field as ProfileField, title: q.title, hint: q.hint, eyebrow: q.eyebrow })
+    (q): Step => ({ kind: "profile", key: q.field, field: q.field as ProfileField, title: q.title, hint: q.hint })
   );
   const isBasic = (s: Step) => (s.kind === "app" ? BASICS.includes(s.field) : basicsProfileFields.includes(s.key));
   return [
@@ -121,17 +123,17 @@ const iconButton =
   "grid size-10 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-300 hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 const cardClass =
-  "w-full rounded-[22px] border border-border bg-card p-2 shadow-[0_1px_2px_rgb(var(--shadow-color)/0.05),0_24px_48px_-24px_rgb(var(--shadow-color)/0.25)]";
+  "w-full rounded-[22px] border border-border bg-card p-2";
 
 /**
  * Student application, one question per screen, in the same card and
  * type as the homepage. Moving forward rises in from below; going
  * back plays the same motion in reverse.
  */
-export function StudentApplicationForm({ initialEmail = "" }: { initialEmail?: string }) {
+export function StudentApplicationForm({ initialEmail = "", initialName = "" }: { initialEmail?: string; initialName?: string }) {
   const reduce = !!useReducedMotion();
   const [[index, direction], setPage] = React.useState<[number, 1 | -1]>([0, 1]);
-  const [data, setData] = React.useState<StudentApplication>({ ...emptyStudentApplication, email: initialEmail });
+  const [data, setData] = React.useState<StudentApplication>({ ...emptyStudentApplication, email: initialEmail, name: initialName });
   const [error, setError] = React.useState<string | null>(null);
   const [status, setStatus] = React.useState<"idle" | "sending" | "sent" | "failed">("idle");
   const [hydrated, setHydrated] = React.useState(false);
@@ -139,11 +141,17 @@ export function StudentApplicationForm({ initialEmail = "" }: { initialEmail?: s
   React.useEffect(() => {
     const draft = readDraft();
     if (draft) {
-      setData({ ...draft.data, email: initialEmail || draft.data.email });
+      // A draft left by someone else on this browser isn't theirs: start fresh.
+      const theirs = !initialEmail || !draft.data.email || draft.data.email.toLowerCase() === initialEmail.toLowerCase();
+      if (!theirs) {
+        setHydrated(true);
+        return;
+      }
+      setData({ ...draft.data, email: initialEmail || draft.data.email, name: draft.data.name || initialName });
       setPage([draft.index, 1]);
     }
     setHydrated(true);
-  }, [initialEmail]);
+  }, [initialEmail, initialName]);
 
   React.useEffect(() => {
     if (hydrated && status !== "sent") writeDraft({ data, index });
@@ -161,12 +169,15 @@ export function StudentApplicationForm({ initialEmail = "" }: { initialEmail?: s
     setError(null);
   }, []);
 
-  const setProfile = React.useCallback(<K extends ProfileField>(key: K, value: StudentProfile[K]) => {
+  const setProfile = React.useCallback(<K extends keyof StudentProfile>(key: K, value: StudentProfile[K]) => {
+    // The diamond is worked out on the server, for the board only.
     setData((d) => ({ ...d, profile: { ...d.profile, [key]: value } }));
     setError(null);
   }, []);
 
   function goTo(i: number) {
+    // Each question starts at the top, so a long one never opens halfway down (phones).
+    window.scrollTo({ top: 0 });
     setError(null);
     setPage(([cur]) => [Math.min(Math.max(i, 0), questions.length - 1), i < cur ? -1 : 1]);
   }
@@ -228,9 +239,11 @@ export function StudentApplicationForm({ initialEmail = "" }: { initialEmail?: s
     if (field === "major") {
       value = { ...current, major: resolveMajor(current.major) };
       setData(value);
+      // Look them up now, so the LinkedIn question has its answer waiting.
+      if (value.name.trim()) void findProfiles(value.name, value.gradYear, value.major).catch(() => {});
     }
-    if (field === "workLink") {
-      value = { ...current, workLink: normalizeLink(current.workLink) };
+    if (field === "links") {
+      value = { ...current, links: current.links.map(normalizeLink).filter(Boolean) };
       setData(value);
     }
     if (isLast) return void submit(value);
@@ -264,13 +277,12 @@ export function StudentApplicationForm({ initialEmail = "" }: { initialEmail?: s
         transition={{ duration: 1.2, ease: easeOutSoft }}
         className="flex flex-col items-center text-center"
       >
-        <span className="mb-7 grid size-16 place-items-center rounded-[20px] bg-cta text-white shadow-[0_16px_32px_-16px_rgb(var(--shadow-color)/0.5)]">
+        <span className="mb-7 grid size-16 place-items-center rounded-[20px] bg-cta text-white">
           <CoreBulb lightUp delay={0.4} className="h-9 w-auto" />
         </span>
         <h1 className="font-display text-[clamp(2rem,1.5rem+1.8vw,2.8rem)] font-bold leading-[1.1] tracking-[-0.03em]">
           {profileOutro.title}
         </h1>
-        <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-muted-foreground">{profileOutro.hint}</p>
         <Button asChild variant="cta" size="lg" className="mt-10 h-12 rounded-xl px-8">
           <Link href="/portal/interview">
             {profileOutro.button}
@@ -287,7 +299,6 @@ export function StudentApplicationForm({ initialEmail = "" }: { initialEmail?: s
   const describedBy = error ? `${INPUT_ID}-error` : question.hint ? `${INPUT_ID}-hint` : undefined;
   const textField = field === "name" || field === "email";
   const wide = field === "referrals" || (profileField !== null && profileFieldIsWide(profileField));
-  const eyebrow = question.kind === "profile" ? question.eyebrow : undefined;
 
   const errorLine = (
     <p id={`${INPUT_ID}-error`} role="alert" className="min-h-5 px-1 pt-1.5 text-[13px] text-destructive">
@@ -306,7 +317,7 @@ export function StudentApplicationForm({ initialEmail = "" }: { initialEmail?: s
       <>
         {question.kind === "intro"
           ? profileIntro.button
-          : (profileField && profileFieldSkippable(profileField, data.profile)) || (field === "workLink" && !data.workLink.trim())
+          : (profileField && profileFieldSkippable(profileField, data.profile)) || (field === "links" && !data.links.some((l) => l.trim()))
             ? "Skip"
             : "Continue"}
         <ArrowRight className="transition-transform duration-300 group-hover/button:translate-x-0.5" />
@@ -372,11 +383,6 @@ export function StudentApplicationForm({ initialEmail = "" }: { initialEmail?: s
           }}
           className="flex w-full flex-col items-center text-center"
         >
-          {eyebrow && (
-            <motion.p variants={child} custom={direction} className="mb-3 text-[13px] text-subtle-foreground">
-              {eyebrow}
-            </motion.p>
-          )}
           <motion.h1
             variants={child}
             custom={direction}
@@ -392,7 +398,7 @@ export function StudentApplicationForm({ initialEmail = "" }: { initialEmail?: s
               id={`${INPUT_ID}-hint`}
               className="mt-3 text-balance text-[15px] text-muted-foreground"
             >
-              {question.hint}
+              <Marked text={question.hint} />
             </motion.p>
           )}
 
@@ -458,22 +464,8 @@ export function StudentApplicationForm({ initialEmail = "" }: { initialEmail?: s
                 <ResumeUpload id={INPUT_ID} value={data.resume} onChange={(r) => set("resume", r)} onError={setError} describedBy={describedBy} />
               )}
 
-              {field === "workLink" && (
-                <Input
-                  id={INPUT_ID}
-                  autoFocus
-                  aria-labelledby="question"
-                  aria-invalid={!!error}
-                  aria-describedby={describedBy}
-                  value={data.workLink}
-                  onChange={(e) => set("workLink", e.target.value)}
-                  type="url"
-                  inputMode="url"
-                  autoCapitalize="none"
-                  autoComplete="url"
-                  enterKeyHint="next"
-                  placeholder="github.com/you"
-                />
+              {field === "links" && (
+                <Links value={data.links} onChange={(v) => set("links", v)} describedBy={describedBy} invalid={!!error} />
               )}
 
               {field === "referrals" && (
@@ -701,7 +693,7 @@ function ReferralRow({
                 </>
               ) : (
                 <span className="text-destructive">
-                  {isSelf ? "That's you. Add someone else." : "Use their @columbia.edu email."}
+                  {isSelf ? "That's you. Add someone else." : "Use their Columbia email."}
                 </span>
               )}
             </span>
@@ -743,6 +735,10 @@ function Referrals({
 
   return (
     <div role="group" aria-labelledby="question" aria-describedby={describedBy}>
+      <p className="mb-3 flex items-start gap-2.5 rounded-xl bg-cta/8 px-3.5 py-2.5 text-[14px] leading-snug text-brand-deep dark:bg-cta/15 dark:text-foreground">
+        <TrendingUp className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        <span>{referralBoost}</span>
+      </p>
       <ol className="flex flex-col gap-2">
         <AnimatePresence initial={false}>
           {rows.map((r, i) => (
@@ -774,7 +770,7 @@ function Referrals({
           layout
           type="button"
           onClick={add}
-          className="mt-2 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl text-[14px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="mt-2 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-input text-[14px] font-medium text-muted-foreground transition-colors hover:border-cta/50 hover:bg-cta/5 hover:text-foreground"
         >
           <Plus className="size-4" aria-hidden="true" />
           Add another
@@ -782,6 +778,74 @@ function Referrals({
             ({rows.length}/{referralLimits.max})
           </span>
         </motion.button>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+/** Up to five links (GitHub, a portfolio, a site…), one box each. */
+function Links({
+  value,
+  onChange,
+  describedBy,
+  invalid,
+}: {
+  value: string[];
+  onChange: (v: string[]) => void;
+  describedBy?: string;
+  invalid?: boolean;
+}) {
+  const rows = value.length ? value : [""];
+  const canAdd = rows.length < 5;
+  const box = React.useRef<HTMLDivElement>(null);
+  // An empty box is already waiting: go to it instead of adding another.
+  function addLink() {
+    const empty = rows.findIndex((r) => !r.trim());
+    if (empty >= 0) box.current?.querySelectorAll("input")[empty]?.focus();
+    else onChange([...rows, ""]);
+  }
+  const placeholders = ["github.com/you", "your-portfolio.com", "a project, a video, a site"];
+  return (
+    <div ref={box} role="group" aria-labelledby="question" aria-describedby={describedBy} className="grid gap-2">
+      {rows.map((r, i) => (
+        <div key={i} className="flex items-center gap-2">
+          <Input
+            id={i === 0 ? INPUT_ID : undefined}
+            autoFocus={i === rows.length - 1}
+            aria-label={`Link ${i + 1}`}
+            aria-invalid={invalid || undefined}
+            value={r}
+            onChange={(e) => onChange(rows.map((x, j) => (j === i ? e.target.value : x)))}
+            type="url"
+            inputMode="url"
+            autoCapitalize="none"
+            autoComplete="url"
+            enterKeyHint="next"
+            placeholder={placeholders[Math.min(i, placeholders.length - 1)]}
+          />
+          {rows.length > 1 && (
+            <button
+              type="button"
+              aria-label={`Remove link ${i + 1}`}
+              onClick={() => onChange(rows.filter((_, j) => j !== i))}
+              className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <X className="size-4" />
+            </button>
+          )}
+        </div>
+      ))}
+      {canAdd && (
+        <button
+          type="button"
+          onClick={addLink}
+          className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-dashed border-input text-[14px] font-medium text-muted-foreground transition-colors hover:border-cta/50 hover:bg-cta/5 hover:text-foreground"
+        >
+          <Plus className="size-4" aria-hidden="true" />
+          Add another link
+        </button>
       )}
     </div>
   );

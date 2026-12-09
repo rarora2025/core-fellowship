@@ -18,6 +18,32 @@ function initials(name: string) {
   return ((p[0]?.[0] ?? "") + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase();
 }
 
+type Found = { available: boolean; results: Match[] };
+const lookups = new Map<string, Promise<Found>>();
+
+/**
+ * Look someone up, once per name, year and major. The application starts
+ * this as soon as it knows the three (several questions before it asks for
+ * LinkedIn), so the cards are usually there when the question comes up.
+ */
+export function findProfiles(name: string, gradYear: string, major: string): Promise<Found> {
+  const key = [name, gradYear, major].map((s) => s.trim().toLowerCase()).join("|");
+  let looking = lookups.get(key);
+  if (!looking) {
+    looking = fetch("/api/linkedin-search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, gradYear, major }),
+    })
+      .then((r) => r.json())
+      .then((b: { available?: boolean; results?: Match[] }) => ({ available: !!b.available, results: b.results ?? [] }));
+    // A failed lookup isn't kept, so the question itself tries again.
+    looking.catch(() => lookups.delete(key));
+    lookups.set(key, looking);
+  }
+  return looking;
+}
+
 const same = (a: string, b: string) =>
   a.replace(/\/+$/, "").toLowerCase() === b.replace(/\/+$/, "").toLowerCase();
 
@@ -47,20 +73,14 @@ export function LinkedInFinder({
   const [pasteNote, setPasteNote] = React.useState<string | null>(null);
 
   React.useEffect(() => {
-    const ctrl = new AbortController();
+    let live = true;
     setState({ phase: "loading" });
-    fetch("/api/linkedin-search", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, gradYear, major }),
-      signal: ctrl.signal,
-    })
-      .then((r) => r.json())
-      .then((b: { available: boolean; results: Match[] }) =>
-        setState({ phase: "done", available: b.available, results: b.results ?? [] })
-      )
-      .catch(() => !ctrl.signal.aborted && setState({ phase: "done", available: false, results: [] }));
-    return () => ctrl.abort();
+    findProfiles(name, gradYear, major)
+      .then((b) => live && setState({ phase: "done", ...b }))
+      .catch(() => live && setState({ phase: "done", available: false, results: [] }));
+    return () => {
+      live = false;
+    };
   }, [name, gradYear, major]);
 
   const results = state.phase === "done" ? state.results : [];

@@ -545,7 +545,7 @@ export function ScheduleView({
                             disabled={!!editing}
                             onClick={() => setOpen(b)}
                             className={cn(
-                              "absolute inset-x-[3px] inset-y-[1px] z-[1] flex items-center rounded-[7px] px-1.5 text-left text-[11px] font-semibold shadow-[0_2px_6px_-2px_rgb(var(--shadow-color)/0.35)] outline-none transition-[transform,box-shadow] duration-200 ease-out focus-visible:ring-2 focus-visible:ring-ring/60 enabled:hover:-translate-y-px enabled:hover:shadow-[0_6px_14px_-6px_rgb(var(--shadow-color)/0.5)]",
+                              "absolute inset-x-[3px] inset-y-[1px] z-[1] flex items-center rounded-[7px] px-1.5 text-left text-[11px] font-semibold outline-none transition-[transform,box-shadow] duration-200 ease-out focus-visible:ring-2 focus-visible:ring-ring/60 enabled:hover:-translate-y-px enabled:hover:",
                               TONES[k].solid,
                             )}
                           >
@@ -693,7 +693,7 @@ export function ScheduleView({
                       className={cn(
                         "inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-[14px] transition-colors",
                         placeMode === o.key
-                          ? "bg-card font-medium text-foreground shadow-[0_1px_2px_rgb(var(--shadow-color)/0.12)] dark:bg-secondary"
+                          ? "bg-card font-medium text-foreground dark:bg-secondary"
                           : "text-muted-foreground hover:text-foreground",
                       )}
                     >
@@ -825,7 +825,7 @@ function BookingPanel({
         exit={{ opacity: 0, y: reduce ? 0 : 8 }}
         transition={{ duration: 0.35, ease: easeOutSoft }}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[440px] overflow-hidden rounded-[24px] bg-background shadow-[0_24px_64px_-24px_rgb(var(--shadow-color)/0.5)]"
+        className="w-full max-w-[440px] overflow-hidden rounded-[24px] bg-background"
       >
         <div className="relative bg-cta px-6 pb-5 pt-4 text-white">
           <div className="flex justify-end">

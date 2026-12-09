@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
 import { Download } from "lucide-react";
 
@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 
 const TABS = [
   { key: "applicants", label: "Applicants", href: "/board", subtitle: "Everyone who's applied. Search, sort, and pool them." },
+  { key: "interviews", label: "Interviews", href: "/board/interviews", subtitle: "Who you're talking to, in order. Open one to take notes." },
   { key: "schedule", label: "Schedule", href: "/board/schedule", subtitle: "CORE's interview times. You're both on every conversation." },
 ] as const;
 
@@ -24,23 +25,20 @@ export const onBluePill =
  * switching: a band in the CORE logo blue with the lightbulb from the O.
  * The tab pill slides to the tab you pick; the title follows.
  */
-export function BoardChrome({ canSignOut }: { canSignOut: boolean }) {
+export function BoardChrome() {
   const pathname = usePathname();
-  const router = useRouter();
   const reduce = !!useReducedMotion();
-  const here = pathname.startsWith("/board/schedule") ? TABS[1] : TABS[0];
+  const here = TABS.find((t) => t.href !== "/board" && pathname.startsWith(t.href)) ?? TABS[0];
   // Switch the pill and title the instant a tab is pressed; the page catches up.
   const [pressed, setPressed] = React.useState<string | null>(null);
   React.useEffect(() => setPressed(null), [pathname]);
   const active = TABS.find((t) => t.key === pressed) ?? here;
 
-  async function signOut() {
-    await fetch("/api/board/session", { method: "DELETE" }).catch(() => null);
-    router.refresh();
-  }
+  // One interview, full screen: no header, so nothing pulls the eye from the conversation.
+  if (/^\/board\/interviews\/[^/]+/.test(pathname)) return null;
 
   return (
-    <header className="relative isolate overflow-hidden rounded-[28px] bg-cta px-6 pb-6 pt-6 text-white shadow-[0_24px_48px_-28px_rgb(var(--shadow-color)/0.55)] sm:px-9 sm:pb-8 sm:pt-8">
+    <header className="relative isolate overflow-hidden rounded-[28px] bg-cta px-6 pb-6 pt-6 text-white sm:px-9 sm:pb-8 sm:pt-8">
       <span aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 -z-10 size-80 rounded-full bg-white/15 blur-3xl" />
       <CoreBulb lightUp className="pointer-events-none absolute -bottom-6 right-4 -z-10 h-48 w-auto text-white/15 sm:right-10 sm:h-56" />
 
@@ -68,11 +66,6 @@ export function BoardChrome({ canSignOut }: { canSignOut: boolean }) {
               Export CSV
             </a>
           )}
-          {canSignOut && (
-            <button type="button" onClick={signOut} className={cn(onBluePill, "text-white/85")}>
-              Sign out
-            </button>
-          )}
         </div>
       </div>
 
@@ -94,7 +87,7 @@ export function BoardChrome({ canSignOut }: { canSignOut: boolean }) {
                 <motion.span
                   layoutId="board-tab"
                   transition={{ duration: reduce ? 0 : 0.35, ease: easeOutSoft }}
-                  className="absolute inset-0 -z-10 rounded-full bg-white shadow-[0_2px_8px_-2px_rgb(0_0_0/0.2)]"
+                  className="absolute inset-0 -z-10 rounded-full bg-white"
                 />
               )}
               <span className="relative">{t.label}</span>

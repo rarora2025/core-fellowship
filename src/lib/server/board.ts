@@ -2,11 +2,16 @@ import "server-only";
 
 import { createHash, timingSafeEqual } from "node:crypto";
 import { cookies, headers } from "next/headers";
+import { after } from "next/server";
+import { cache } from "react";
 
 import { findIn, slotsFrom, type Slot } from "@/lib/interviews";
+import { emptyNotes, sanitizeNotes, type InterviewNotes } from "@/lib/interview-notes";
 import { sanitizeProfile, type StudentProfile } from "@/lib/profile";
+import { judgeInterest } from "@/lib/server/interest-ai";
 import { sendBoardCancellation } from "@/lib/server/invites";
 import { bookingFor } from "@/lib/server/portal";
+import { currentUser, isBoardEmail } from "@/lib/server/session";
 import { store } from "@/lib/server/store";
 
 /**
@@ -53,11 +58,20 @@ export function checkBoardPassword(password: string) {
 
 export async function onBoard() {
   if (await developerAccess()) return true;
+  // Signed in with Google as one of the people who run it.
+  const user = await currentUser();
+  if (user?.verified && isBoardEmail(user.email)) return true;
   const real = process.env.BOARD_PASSWORD;
   if (!real) return false;
   const got = (await cookies()).get(BOARD_COOKIE)?.value ?? "";
   const want = hashOf(real);
   return got.length === want.length && timingSafeEqual(Buffer.from(got), Buffer.from(want));
+}
+
+/** Signed in at all (with Google, or with the board password): the top bar then offers Sign out. */
+export async function signedIn() {
+  if (await currentUser()) return true;
+  return !!(await cookies()).get(BOARD_COOKIE)?.value;
 }
 
 export const boardCookie = {
@@ -76,21 +90,37 @@ export type Applicant = {
   gradYear: string;
   major: string;
   linkedin: string;
-  workLink: string;
+  links: string[];
   resumeId: string | null;
   referrals: { name: string; email: string }[];
   profile: StudentProfile;
   booking: Slot | null;
+  /** The board's interview notes (empty until someone writes some). */
+  notes: InterviewNotes;
 };
+
+/** False until supabase/interview-notes.sql has been run: the board then says so instead of the notes. */
+export async function notesReady() {
+  return (await allNotes()) !== null;
+}
+
+// One read of the notes per page, however many parts of the page ask.
+const allNotes = cache(() => store.allNotes());
 
 const str = (v: unknown) => (typeof v === "string" ? v : Array.isArray(v) ? v.filter((x) => typeof x === "string").join(", ") : "");
 
 export async function loadApplicants(): Promise<Applicant[]> {
-  const [apps, profiles, bookings, windows] = await Promise.all([store.allApplications(), store.allProfiles(), store.bookings(), store.windows()]);
+  const [apps, profiles, bookings, windows, notes] = await Promise.all([
+    store.allApplications(),
+    store.allProfiles(),
+    store.bookings(),
+    store.windows(),
+    allNotes(),
+  ]);
   const slots = slotsFrom(windows);
   const slotOf: Record<string, string> = {};
   for (const [slotId, appId] of Object.entries(bookings)) slotOf[appId] = slotId;
-  return apps.map(({ id, receivedAt, application: a }) => {
+  const people = apps.map(({ id, receivedAt, application: a }) => {
     const slot = slotOf[id] ? findIn(slots, slotOf[id]) : null;
     const resume = a.resume as { id?: string } | null;
     const referrals = Array.isArray(a.referrals) ? (a.referrals as { name?: unknown; email?: unknown }[]) : [];
@@ -102,13 +132,45 @@ export async function loadApplicants(): Promise<Applicant[]> {
       gradYear: str(a.gradYear),
       major: str(a.major),
       linkedin: str(a.linkedin),
-      workLink: str(a.workLink),
+      links: Array.isArray(a.links)
+        ? (a.links as unknown[]).filter((l): l is string => typeof l === "string" && /^https?:\/\//i.test(l)).slice(0, 5)
+        : typeof a.workLink === "string" && a.workLink
+          ? [a.workLink]
+          : [],
       resumeId: typeof resume?.id === "string" ? resume.id : null,
       referrals: referrals.map((r) => ({ name: str(r.name), email: str(r.email) })).filter((r) => r.name || r.email),
-      profile: sanitizeProfile(profiles[id]),
+      profile: sanitizeProfile(profiles[id], true),
       booking: slot,
+      notes: notes?.[id] ? sanitizeNotes(notes[id]) : { ...emptyNotes },
     };
   });
+  // Written once the page has gone out, so a slow AI never holds the board up. They show on the next visit.
+  if (people.some((a) => a.profile.interest.length && !a.profile.interestTitle)) {
+    after(() => fillInterestTitles(people, profiles));
+  }
+  return people;
+}
+
+/**
+ * Anyone with an interest but no clean line for it (they applied before the
+ * AI wrote one, or while it was down) gets one now, a few a visit, and it is
+ * saved so it's only ever written once. A failure leaves the board as it was.
+ */
+async function fillInterestTitles(people: Applicant[], stored: Record<string, unknown>) {
+  const missing = people.filter((a) => a.profile.interest.length && !a.profile.interestTitle).slice(0, 4);
+  await Promise.all(
+    missing.map(async (a) => {
+      try {
+        const judged = await judgeInterest(a.profile.interest);
+        if (!judged?.headline) return;
+        a.profile.interestTitle = judged.headline;
+        const raw = stored[a.id];
+        if (raw && typeof raw === "object") await store.saveProfile(a.id, { ...(raw as StudentProfile), interestTitle: judged.headline });
+      } catch (e) {
+        console.error("Interest line not written", e instanceof Error ? e.message : e);
+      }
+    })
+  );
 }
 
 
@@ -128,7 +190,6 @@ export async function cancelFromBoard(applicationId: string, note: string) {
     id: applicationId,
     name: str(a.name),
     email: str(a.email),
-    token: (await store.tokenFor(applicationId)) ?? undefined,
   };
   const sent = await sendBoardCancellation(student, slot, note.trim().slice(0, 600));
   return { ok: true as const, emailed: !sent.skipped && sent.sent > 0 && !sent.error, name: student.name || student.email };

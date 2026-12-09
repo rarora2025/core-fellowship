@@ -165,4 +165,9 @@
   }
 }
 
-
+/* The top interest level's word: a slow shine across it. */
+@keyframes interest-shine {
+  to {
+    background-position: 200% 0;
+  }
+}

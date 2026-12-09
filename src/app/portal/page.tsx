@@ -1,16 +1,18 @@
 import Link from "next/link";
 import { ArrowRight, CalendarPlus, Check, Pencil } from "lucide-react";
 
+import { GoogleButton } from "@/components/auth/google-button";
 import { CoreBulb } from "@/components/brand/core-bulb";
 import { Marker } from "@/components/hero/hand-drawn";
 import { BookingTicket } from "@/components/portal/booking-ticket";
-import { CopyLink } from "@/components/portal/copy-link";
 import { portalCard, portalTitle, ticketButton } from "@/components/portal/ui";
 import { Button } from "@/components/ui/button";
-import { profileQuestions } from "@/content/profile";
+import { profileQuestions, sideOrder } from "@/content/profile";
 import { applyLinks } from "@/content/site";
-import { isAnswered, profileProgress, type ProfileField } from "@/lib/profile";
+import { interestHeadline, isAnswered, profileProgress, type ProfileField } from "@/lib/profile";
+import { isOpen } from "@/lib/interviews";
 import { bookingFor, currentStudent, readProfile } from "@/lib/server/portal";
+import { currentUser } from "@/lib/server/session";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -33,28 +35,30 @@ function Tags({ label, values }: { label: string; values: string[] }) {
   );
 }
 
-export default async function PortalHome({ searchParams }: { searchParams: Promise<{ link?: string }> }) {
-  const { link } = await searchParams;
+export default async function PortalHome() {
   const me = await currentStudent();
 
   if (!me) {
+    const user = await currentUser();
     return (
       <main id="main" className="mx-auto flex min-h-[calc(100svh-4rem)] max-w-[560px] flex-col items-center justify-center px-5 text-center">
         <span className="mb-7 grid size-16 place-items-center rounded-[20px] bg-cta text-white">
           <CoreBulb className="h-9 w-auto" />
         </span>
-        <h1 className={portalTitle}>{link === "invalid" ? "That link didn't work." : "Your portal opens after you apply."}</h1>
+        <h1 className={portalTitle}>{user ? "Your portal opens after you apply." : "Sign in to open your portal."}</h1>
         <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-muted-foreground">
-          {link === "invalid"
-            ? "Use the private link from when you applied, or reach out and we'll send it again."
-            : "Apply in about four minutes, then book your conversation here."}
+          {user ? "Apply in about five minutes, then book your conversation here." : "Use the Columbia or Barnard Google account you applied with."}
         </p>
-        <Button asChild variant="cta" size="lg" className="mt-9 h-12 rounded-xl px-8">
-          <Link href={applyLinks.student.href}>
-            Start your application
-            <ArrowRight className="transition-transform duration-300 group-hover/button:translate-x-0.5" />
-          </Link>
-        </Button>
+        {user ? (
+          <Button asChild variant="cta" size="lg" className="mt-9 h-12 rounded-xl px-8">
+            <Link href={applyLinks.student.href}>
+              Start your application
+              <ArrowRight className="transition-transform duration-300 group-hover/button:translate-x-0.5" />
+            </Link>
+          </Button>
+        ) : (
+          <GoogleButton className="mt-9 w-full max-w-[360px]" />
+        )}
       </main>
     );
   }
@@ -118,9 +122,11 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
             <CalendarPlus className="size-4" aria-hidden="true" />
             Add to calendar
           </a>
-          <Link href="/portal/interview?change=1" className={ticketButton.outline}>
-            Change time
-          </Link>
+          {isOpen(booking) && (
+            <Link href="/portal/interview?change=1" className={ticketButton.outline}>
+              Change time
+            </Link>
+          )}
         </BookingTicket>
       ) : (
         <section className={cn(portalCard, "relative mt-8 overflow-hidden p-6 sm:p-7")} aria-label="Your conversation">
@@ -165,12 +171,12 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
           </Button>
         </div>
         {progress.complete ? (
-          <dl className="mt-5 grid gap-2.5">
-            <Tags label="Wants to do" values={profile.roles} />
-            <Tags label="Spaces" values={profile.interests} />
-            <Tags label="Fluent in" values={profile.skills} />
-            <Tags label="Outside class" values={profile.fascinations} />
-          </dl>
+          <div className="mt-5">
+            <dl className="grid gap-2.5">
+              <Tags label="Most fluent in" values={sideOrder.flatMap((s) => profile.skills[s])} />
+              <Tags label="Top 1% interest" values={profile.interest.length ? [interestHeadline(profile)] : []} />
+            </dl>
+          </div>
         ) : (
           <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
             <div className="h-full rounded-full bg-cta" style={{ width: `${(progress.done / progress.total) * 100}%` }} />
@@ -183,9 +189,7 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
         <span className="text-muted-foreground">
           Signed in as <span className="text-foreground">{me.email}</span>
         </span>
-        <CopyLink path={`/portal/enter?key=${me.token}`} />
       </div>
-      <p className="mt-2 px-1 text-[13px] text-subtle-foreground">Your private link gets you back in on another device. Keep it to yourself.</p>
     </main>
   );
 }

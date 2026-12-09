@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 const block = "animate-pulse rounded-[20px] bg-muted";
 
 /** What shows under the board's header while a tab loads, so a click always lands somewhere. */
-export function BoardSkeleton({ kind }: { kind: "applicants" | "schedule" }) {
+export function BoardSkeleton({ kind }: { kind: "applicants" | "interviews" | "interview" | "schedule" }) {
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 pb-24 pt-8 sm:px-8" aria-busy="true" aria-label="Loading">
       {kind === "applicants" ? (
@@ -21,6 +21,22 @@ export function BoardSkeleton({ kind }: { kind: "applicants" | "schedule" }) {
           </div>
           <div className={cn(block, "mt-10 h-11 rounded-xl")} />
           <div className={cn(block, "mt-6 h-[320px] rounded-[22px]")} />
+        </>
+      ) : kind === "interviews" ? (
+        <>
+          <div className={cn(block, "h-5 w-28 rounded-full")} />
+          <div className={cn(block, "mt-3 h-[84px] rounded-[22px]")} />
+          <div className={cn(block, "mt-8 h-5 w-20 rounded-full")} />
+          <div className={cn(block, "mt-3 h-[168px] rounded-[22px]")} />
+        </>
+      ) : kind === "interview" ? (
+        <>
+          <div className={cn(block, "h-9 w-64 rounded-full")} />
+          <div className={cn(block, "mt-3 h-4 w-80 max-w-full rounded-full")} />
+          <div className="mt-8 grid gap-10 lg:grid-cols-[5fr_6fr]">
+            <div className={cn(block, "h-[420px] rounded-[22px] lg:order-2")} />
+            <div className={cn(block, "h-[420px] rounded-[22px] lg:order-1")} />
+          </div>
         </>
       ) : (
         <>

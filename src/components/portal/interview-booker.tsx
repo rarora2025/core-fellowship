@@ -12,7 +12,7 @@ import { BookingTicket, Place } from "@/components/portal/booking-ticket";
 import { easeOutSoft } from "@/components/motion/easing";
 import { portalCard, portalTitle, ticketButton } from "@/components/portal/ui";
 import { interviewCopy } from "@/content/interviews";
-import { dayParts, formatDay, formatSlot, formatTime, type Slot } from "@/lib/interviews";
+import { dayParts, formatDay, formatSlot, formatTime, isOpen, type Slot } from "@/lib/interviews";
 import { cn } from "@/lib/utils";
 
 /**
@@ -33,7 +33,11 @@ export function InterviewBooker({
   const router = useRouter();
   const reduce = !!useReducedMotion();
   const [mine, setMine] = React.useState<Slot | null>(booked);
-  const [picking, setPicking] = React.useState(!booked || startPicking);
+  // A time that's about to start, or has been, can't be moved or cancelled here: the buttons go, and a line says why.
+  const [now] = React.useState(() => Date.now());
+  const fixed = !!mine && !isOpen(mine, now);
+  const over = !!mine && new Date(mine.end).getTime() < now;
+  const [picking, setPicking] = React.useState(!booked || (startPicking && isOpen(booked)));
   const [selected, setSelected] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState<"book" | "cancel" | null>(null);
   const [confirmCancel, setConfirmCancel] = React.useState(false);
@@ -96,7 +100,7 @@ export function InterviewBooker({
   }
 
   const [intro, purpose, topics, prepare] = interviewCopy.expect;
-  const booked_ = mine && !picking;
+  const booked_ = mine && (!picking || fixed);
 
   return (
     <div className="w-full">
@@ -111,7 +115,8 @@ export function InterviewBooker({
       <h1 key={booked_ ? "booked" : "pick"} className={cn(portalTitle, "isolate mt-6")}>
         {booked_ ? (
           <>
-            You&apos;re <Marker delay={0.3}>booked</Marker>.
+            {over ? "We've " : "You're "}
+            <Marker delay={0.3}>{over ? "talked" : "booked"}</Marker>.
           </>
         ) : (
           <>
@@ -133,20 +138,27 @@ export function InterviewBooker({
             <CalendarPlus className="size-4" aria-hidden="true" />
             Add to calendar
           </a>
-          {!picking && (
+          {!picking && !fixed && (
             <button type="button" onClick={() => setPicking(true)} className={ticketButton.outline}>
               Change time
             </button>
           )}
-          <button type="button" onClick={cancel} disabled={busy === "cancel"} className={ticketButton.quiet}>
-            {busy === "cancel" && <Loader2 className="size-4 animate-spin" />}
-            {confirmCancel ? "Tap again to cancel" : "Cancel"}
-          </button>
+          {!fixed && (
+            <button type="button" onClick={cancel} disabled={busy === "cancel"} className={ticketButton.quiet}>
+              {busy === "cancel" && <Loader2 className="size-4 animate-spin" />}
+              {confirmCancel ? "Tap again to cancel" : "Cancel"}
+            </button>
+          )}
         </BookingTicket>
+      )}
+      {fixed && (
+        <p className="mt-4 text-[14.5px] text-muted-foreground">
+          {over ? "This conversation has already happened." : "It's too close to change here. If something's come up, email us."}
+        </p>
       )}
 
       <AnimatePresence initial={false}>
-        {picking && (
+        {picking && !fixed && (
           <motion.section
             initial={reduce ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}

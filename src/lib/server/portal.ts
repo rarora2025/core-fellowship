@@ -1,11 +1,9 @@
 import "server-only";
 
-import { randomBytes } from "node:crypto";
-import { cookies } from "next/headers";
-
 import { emptyProfile, sanitizeProfile, type StudentProfile } from "@/lib/profile";
 import { findIn, isOpen, slotsFrom, type Slot } from "@/lib/interviews";
 import { sendBookingInvites } from "@/lib/server/invites";
+import { currentUser } from "@/lib/server/session";
 import { store } from "@/lib/server/store";
 
 /**
@@ -13,29 +11,15 @@ import { store } from "@/lib/server/store";
  * Data lives wherever src/lib/server/store.ts points (Supabase, or
  * local files on localhost).
  *
- * The private link (/portal/enter?key=…) is the login for now.
- * TODO(backend): add real sign-in (e.g. Supabase Auth magic links) so
- * people can get back in on any device without their link.
+ * Signing in is "Sign in with Google" (src/lib/server/session.ts). The
+ * student is whoever applied with the signed-in email. Someone who only
+ * typed their email gets just the application that same browser sent.
  */
-export const SESSION_COOKIE = "core_portal";
-const TOKEN = /^[A-Za-z0-9_-]{32,64}$/;
 
 /* ---------- identity ---------- */
 
-export async function createPortalToken(applicationId: string) {
-  const token = randomBytes(24).toString("base64url");
-  await store.createToken(token, applicationId);
-  return token;
-}
-
-export async function applicationIdForToken(token: string | undefined | null) {
-  if (!token || !TOKEN.test(token)) return null;
-  return store.applicationIdForToken(token);
-}
-
 export type PortalStudent = {
   id: string;
-  token: string;
   name: string;
   email: string;
   gradYear: string;
@@ -43,18 +27,20 @@ export type PortalStudent = {
   receivedAt: string;
 };
 
-/** The signed-in student, from the portal cookie. */
+/** The signed-in student's application, or null if they haven't applied (or aren't signed in). */
 export async function currentStudent(): Promise<PortalStudent | null> {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  const id = await applicationIdForToken(token);
+  const user = await currentUser();
+  if (!user) return null;
+  const id = await store.applicationIdForEmail(user.email);
   if (!id) return null;
   const record = await store.getApplication(id);
   if (!record) return null;
   const a = record.application as Record<string, unknown>;
+  // A typed email proves nothing, so it opens only the application this browser sent itself.
+  if (!user.verified && (!user.sid || a.emailSession !== user.sid)) return null;
   const str = (v: unknown) => (typeof v === "string" ? v : Array.isArray(v) ? v.join(", ") : "");
   return {
     id,
-    token: token!,
     name: str(a.name),
     email: str(a.email),
     gradYear: str(a.gradYear),
@@ -63,19 +49,11 @@ export async function currentStudent(): Promise<PortalStudent | null> {
   };
 }
 
-export const sessionCookie = {
-  httpOnly: true,
-  sameSite: "lax" as const,
-  secure: process.env.NODE_ENV === "production",
-  path: "/",
-  maxAge: 60 * 60 * 24 * 180,
-};
-
 /* ---------- profile ---------- */
 
 export async function readProfile(id: string): Promise<StudentProfile> {
   const raw = await store.readProfile(id);
-  return raw ? sanitizeProfile(raw) : { ...emptyProfile };
+  return raw ? sanitizeProfile(raw, true) : { ...emptyProfile };
 }
 
 export async function saveProfile(id: string, profile: StudentProfile) {

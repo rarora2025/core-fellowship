@@ -10,7 +10,7 @@ import { sendEmails, type Mail } from "@/lib/server/email";
  * email with an invite. One event per student (same UID), so a move
  * updates the event already on their calendar instead of adding another.
  */
-export type Attendee = { id: string; name: string; email: string; token?: string };
+export type Attendee = { id: string; name: string; email: string };
 
 const stamp = (iso: string) => iso.replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 // ICS text escapes commas, semicolons and backslashes; long lines are folded.
@@ -57,9 +57,7 @@ function mails(student: Attendee, slot: Slot, method: "REQUEST" | "CANCEL", to: 
         : `${siteConfig.name} conversation with ${who}\n${when}\n` +
           (placeOf(slot).url ? `Google Meet: ${placeOf(slot).url}\n\n` : `Where: ${slot.location}\n\n`) +
           `The invite is attached, and Google Calendar adds it automatically.` +
-          (forStudent && student.token
-            ? `\n\nTo change or cancel, use your private link (keep it to yourself):\n${siteConfig.url}/portal/enter?key=${student.token}`
-            : "");
+          (forStudent ? `\n\nTo change or cancel, sign in to your portal:\n${siteConfig.url}/portal` : "");
     return {
       to: addr,
       subject: method === "CANCEL" ? `Cancelled: ${siteConfig.name} conversation, ${when}` : `${siteConfig.name} conversation: ${when}`,
@@ -90,7 +88,7 @@ export async function sendBoardCancellation(student: Attendee, slot: Slot, note:
   const team = interviewerOf(slot).emails.filter(Boolean);
   const file = inviteIcs(student, slot, "CANCEL", [student.email, ...team]);
   const when = formatSlot(slot);
-  const link = student.token ? `${siteConfig.url}/portal/enter?key=${student.token}` : `${siteConfig.url}/portal`;
+  const link = `${siteConfig.url}/portal`;
   const first = (student.name || "").trim().split(/\s+/)[0];
   const out: Mail[] = [
     {

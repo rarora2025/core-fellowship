@@ -62,7 +62,7 @@ export function EnvironmentPicker({
                     <motion.span
                       layoutId={`env-${pair.key}`}
                       transition={{ duration: reduce ? 0 : 0.45, ease: easeOutSoft }}
-                      className="absolute inset-0 -z-10 rounded-xl bg-card shadow-[0_1px_2px_rgb(var(--shadow-color)/0.12)] dark:bg-secondary"
+                      className="absolute inset-0 -z-10 rounded-xl bg-card dark:bg-secondary"
                     />
                   )}
                   {o.label}
