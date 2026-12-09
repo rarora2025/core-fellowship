@@ -11,7 +11,6 @@ import { Marker } from "@/components/hero/hand-drawn";
 import { BookingTicket, Place } from "@/components/portal/booking-ticket";
 import { easeOutSoft } from "@/components/motion/easing";
 import { portalCard, portalTitle, ticketButton } from "@/components/portal/ui";
-import { interviewCopy } from "@/content/interviews";
 import { dayParts, formatDay, formatSlot, formatTime, isOpen, type Slot } from "@/lib/interviews";
 import { cn } from "@/lib/utils";
 
@@ -99,7 +98,6 @@ export function InterviewBooker({
     router.refresh();
   }
 
-  const [intro, purpose, topics, prepare] = interviewCopy.expect;
   const booked_ = mine && (!picking || fixed);
 
   return (
@@ -125,12 +123,6 @@ export function InterviewBooker({
         )}
       </h1>
 
-      <p className="mt-4 max-w-lg text-[15.5px] leading-relaxed text-foreground/85">
-        {intro} {purpose}
-      </p>
-      <p className="mt-2 max-w-lg text-[14.5px] leading-relaxed text-muted-foreground">
-        {topics} {prepare}
-      </p>
 
       {mine && (
         <BookingTicket slot={mine} className="mt-9">

@@ -32,7 +32,7 @@ export function inviteIcs(student: Attendee, slot: Slot, method: "REQUEST" | "CA
     `DTSTART:${stamp(slot.start)}`,
     `DTEND:${stamp(slot.end)}`,
     `SUMMARY:${esc(`${siteConfig.name}: conversation with ${student.name || student.email}`)}`,
-    `DESCRIPTION:${esc(`A 20-minute conversation with CORE. No case, no test.${placeOf(slot).url ? `\nJoin: ${placeOf(slot).url}` : ""}`)}`,
+    `DESCRIPTION:${esc(`A 20-minute conversation with CORE.${placeOf(slot).url ? `\nJoin: ${placeOf(slot).url}` : ""}`)}`,
     `LOCATION:${esc(slot.location)}`,
     ...(host.emails[0] ? [`ORGANIZER;CN=${esc(siteConfig.name)}:mailto:${host.emails[0]}`] : []),
     ...attendees.map((a) => `ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:${a}`),

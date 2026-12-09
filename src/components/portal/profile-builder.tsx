@@ -14,6 +14,7 @@ import { environmentPairs, profileQuestions } from "@/content/profile";
 import { checkProfileField, type ProfileField, type StudentProfile } from "@/lib/profile";
 import { Marked } from "@/components/brand/marked";
 import { cn } from "@/lib/utils";
+import { isTouch } from "@/lib/touch";
 
 const INPUT_ID = "answer";
 
@@ -57,7 +58,7 @@ export function ProfileBuilder({
 
   function goTo(i: number) {
     // Each question starts at the top, so a long one never opens halfway down (phones).
-    window.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0, behavior: "instant" });
     setError(null);
     setPage(([cur]) => [Math.min(Math.max(i, 0), profileQuestions.length - 1), i < cur ? -1 : 1]);
   }
@@ -79,7 +80,7 @@ export function ProfileBuilder({
     const msg = checkProfileField(field, data);
     if (msg) {
       setError(msg);
-      document.getElementById(INPUT_ID)?.focus();
+      if (!isTouch()) document.getElementById(INPUT_ID)?.focus();
       return;
     }
     setSaving(true);

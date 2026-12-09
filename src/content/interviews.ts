@@ -43,10 +43,4 @@ export type InterviewWindow = {
 
 export const interviewCopy = {
   length: "20 minutes",
-  expect: [
-    "Twenty minutes with someone from CORE. No case, no test.",
-    "We use this conversation to introduce you to startups.",
-    "We'll talk about the things you're into and how you like to work.",
-    "Nothing to prepare. The first thing that comes to mind is usually the right one.",
-  ],
 };

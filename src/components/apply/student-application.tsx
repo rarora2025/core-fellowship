@@ -36,6 +36,7 @@ import { suggestEmail } from "@/lib/email-typos";
 import { checkProfileField, sanitizeProfile, type ProfileField, type StudentProfile } from "@/lib/profile";
 import { Marked } from "@/components/brand/marked";
 import { cn } from "@/lib/utils";
+import { isTouch } from "@/lib/touch";
 
 const DRAFT_KEY = "core:student-application";
 const INPUT_ID = "answer";
@@ -186,7 +187,7 @@ export function StudentApplicationForm({
 
   function goTo(i: number) {
     // Each question starts at the top, so a long one never opens halfway down (phones).
-    window.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0, behavior: "instant" });
     setError(null);
     setPage(([cur]) => [Math.min(Math.max(i, 0), questions.length - 1), i < cur ? -1 : 1]);
   }
@@ -237,7 +238,7 @@ export function StudentApplicationForm({
         : undefined;
     if (msg) {
       setError(msg);
-      document.getElementById(INPUT_ID)?.focus();
+      if (!isTouch()) document.getElementById(INPUT_ID)?.focus();
       return;
     }
     let value = current;
@@ -426,7 +427,7 @@ export function StudentApplicationForm({
 
           {question.kind === "intro" ? (
             <motion.div variants={child} custom={direction} className="mt-9 w-full max-w-[300px]">
-              <Button type="submit" size="lg" variant="cta" autoFocus className="h-12 w-full rounded-xl">
+              <Button type="submit" size="lg" variant="cta" autoFocus={!isTouch()} className="h-12 w-full rounded-xl">
                 {buttonLabel}
               </Button>
             </motion.div>
@@ -436,7 +437,7 @@ export function StudentApplicationForm({
               {textField && (
                 <Input
                   id={INPUT_ID}
-                  autoFocus
+                  autoFocus={!isTouch()}
                   aria-labelledby="question"
                   aria-invalid={!!error}
                   aria-describedby={describedBy}
@@ -640,7 +641,7 @@ function ReferralRow({
           <Input
             ref={nameRef}
             id={index === 0 ? INPUT_ID : undefined}
-            autoFocus={index === 0 && !value.name}
+            autoFocus={index === 0 && !value.name && !isTouch()}
             aria-label={`Person ${index + 1} name`}
             placeholder="Name"
             autoComplete="off"
@@ -835,7 +836,7 @@ function Links({
         <div key={i} className="flex items-center gap-2">
           <Input
             id={i === 0 ? INPUT_ID : undefined}
-            autoFocus={i === rows.length - 1}
+            autoFocus={i === rows.length - 1 && !isTouch()}
             aria-label={`Link ${i + 1}`}
             aria-invalid={invalid || undefined}
             value={r}

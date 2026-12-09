@@ -86,17 +86,6 @@ export default async function PortalHome() {
           "Your portal"
         )}
       </h1>
-      <p className="mt-3 max-w-md text-[15.5px] leading-relaxed text-muted-foreground">
-        {booking
-          ? "You're all set. We use this conversation to introduce you to startups."
-          : !timesOpen
-            ? progress.complete
-              ? "Interview times will be released soon."
-              : "Finish your profile. Interview times will be released soon."
-            : progress.complete
-              ? "One thing left: pick a time to talk with us."
-              : "Two things to do: finish your profile, then pick a time to talk."}
-      </p>
 
       {/* Two steps, joined */}
       <ol className="mt-7 flex items-center gap-3 text-[14px]" aria-label="Your progress">
@@ -139,7 +128,7 @@ export default async function PortalHome() {
             {timesOpen ? "Pick a time to talk" : "Interview times will be released soon"}
           </h2>
           <p className="relative mt-1.5 max-w-sm text-[14.5px] leading-relaxed text-muted-foreground">
-            Twenty minutes with someone from CORE. No case, no test.
+            Twenty minutes with someone from CORE.
           </p>
           {timesOpen && (
             <Button asChild variant="cta" size="lg" className="relative mt-5 h-11 rounded-xl px-6">

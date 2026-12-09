@@ -7,6 +7,7 @@ import { Check, Search, X } from "lucide-react";
 import { majorAliases, majorOptions } from "@/content/student-application";
 import { easeOutSoft } from "@/components/motion/easing";
 import { cn } from "@/lib/utils";
+import { isTouch } from "@/lib/touch";
 
 const fieldShell =
   "flex h-12 w-full items-center rounded-xl border border-input bg-background transition-[border-color,box-shadow] duration-300 focus-within:border-columbia-deep/60 focus-within:ring-4 focus-within:ring-columbia-soft has-[[aria-invalid=true]]:border-destructive has-[[aria-invalid=true]]:ring-4 has-[[aria-invalid=true]]:ring-destructive/10";
@@ -163,7 +164,7 @@ export function MajorPicker({
           aria-expanded="true"
           aria-controls="major-list"
           aria-activedescendant={active >= 0 ? `major-${active}` : undefined}
-          autoFocus
+          autoFocus={!isTouch()}
           autoComplete="off"
           aria-labelledby="question"
           aria-describedby={describedBy}
@@ -279,7 +280,7 @@ export function LinkedInInput({
       </span>
       <input
         id={id}
-        autoFocus={autoFocus}
+        autoFocus={autoFocus && !isTouch()}
         autoComplete="off"
         autoCapitalize="none"
         spellCheck={false}
