@@ -11,7 +11,7 @@ import { profileQuestions, sideOrder } from "@/content/profile";
 import { applyLinks } from "@/content/site";
 import { interestHeadline, isAnswered, profileProgress, type ProfileField } from "@/lib/profile";
 import { isOpen } from "@/lib/interviews";
-import { bookingFor, currentStudent, readProfile } from "@/lib/server/portal";
+import { bookingFor, currentStudent, readProfile, timesAreOpen } from "@/lib/server/portal";
 import { currentUser } from "@/lib/server/session";
 import { cn } from "@/lib/utils";
 
@@ -63,7 +63,7 @@ export default async function PortalHome() {
     );
   }
 
-  const [profile, booking] = await Promise.all([readProfile(me.id), bookingFor(me.id)]);
+  const [profile, booking, timesOpen] = await Promise.all([readProfile(me.id), bookingFor(me.id), timesAreOpen()]);
   const progress = profileProgress(profile);
   const raw = me.name.trim().split(/\s+/)[0] ?? "";
   const first = raw ? raw[0].toUpperCase() + raw.slice(1) : "";
@@ -89,9 +89,13 @@ export default async function PortalHome() {
       <p className="mt-3 max-w-md text-[15.5px] leading-relaxed text-muted-foreground">
         {booking
           ? "You're all set. We use this conversation to introduce you to startups."
-          : progress.complete
-            ? "One thing left: pick a time to talk with us."
-            : "Two things to do: finish your profile, then pick a time to talk."}
+          : !timesOpen
+            ? progress.complete
+              ? "Interview times will be released soon."
+              : "Finish your profile. Interview times will be released soon."
+            : progress.complete
+              ? "One thing left: pick a time to talk with us."
+              : "Two things to do: finish your profile, then pick a time to talk."}
       </p>
 
       {/* Two steps, joined */}
@@ -131,16 +135,20 @@ export default async function PortalHome() {
       ) : (
         <section className={cn(portalCard, "relative mt-8 overflow-hidden p-6 sm:p-7")} aria-label="Your conversation">
           <CoreBulb className="pointer-events-none absolute -right-2 -top-3 h-32 w-auto text-cta/15" />
-          <h2 className="relative font-display text-[22px] font-bold tracking-[-0.02em]">Pick a time to talk</h2>
+          <h2 className="relative font-display text-[22px] font-bold tracking-[-0.02em]">
+            {timesOpen ? "Pick a time to talk" : "Interview times will be released soon"}
+          </h2>
           <p className="relative mt-1.5 max-w-sm text-[14.5px] leading-relaxed text-muted-foreground">
             Twenty minutes with someone from CORE. No case, no test.
           </p>
-          <Button asChild variant="cta" size="lg" className="relative mt-5 h-11 rounded-xl px-6">
-            <Link href="/portal/interview">
-              Book a time
-              <ArrowRight className="transition-transform duration-300 group-hover/button:translate-x-0.5" />
-            </Link>
-          </Button>
+          {timesOpen && (
+            <Button asChild variant="cta" size="lg" className="relative mt-5 h-11 rounded-xl px-6">
+              <Link href="/portal/interview">
+                Book a time
+                <ArrowRight className="transition-transform duration-300 group-hover/button:translate-x-0.5" />
+              </Link>
+            </Button>
+          )}
         </section>
       )}
 

@@ -44,8 +44,12 @@ export const profileIntro = {
 
 /** Shown after the application is in, on the way to booking. */
 export const profileOutro = {
-  title: "That's the outline.",
+  /** The heading once there are times to book. */
+  title: "Pick a time to talk.",
   button: "Pick a time",
+  /** The heading until there are times to book. */
+  soon: "Interview times will be released soon.",
+  portal: "Go to my portal",
 };
 
 /* ------------------------------------------------------------------ */

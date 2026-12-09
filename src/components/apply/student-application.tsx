@@ -130,7 +130,16 @@ const cardClass =
  * type as the homepage. Moving forward rises in from below; going
  * back plays the same motion in reverse.
  */
-export function StudentApplicationForm({ initialEmail = "", initialName = "" }: { initialEmail?: string; initialName?: string }) {
+export function StudentApplicationForm({
+  initialEmail = "",
+  initialName = "",
+  timesOpen = true,
+}: {
+  initialEmail?: string;
+  initialName?: string;
+  /** False until the board has put up interview times: then nobody is sent to book. */
+  timesOpen?: boolean;
+}) {
   const reduce = !!useReducedMotion();
   const [[index, direction], setPage] = React.useState<[number, 1 | -1]>([0, 1]);
   const [data, setData] = React.useState<StudentApplication>({ ...emptyStudentApplication, email: initialEmail, name: initialName });
@@ -281,17 +290,30 @@ export function StudentApplicationForm({ initialEmail = "", initialName = "" }: 
           <CoreBulb lightUp delay={0.4} className="h-9 w-auto" />
         </span>
         <h1 className="font-display text-[clamp(2rem,1.5rem+1.8vw,2.8rem)] font-bold leading-[1.1] tracking-[-0.03em]">
-          {profileOutro.title}
+          {timesOpen ? profileOutro.title : profileOutro.soon}
         </h1>
-        <Button asChild variant="cta" size="lg" className="mt-10 h-12 rounded-xl px-8">
-          <Link href="/portal/interview">
-            {profileOutro.button}
-            <ArrowRight className="transition-transform duration-300 group-hover/button:translate-x-0.5" />
-          </Link>
-        </Button>
-        <Link href="/portal" className="mt-4 text-[14px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-          Go to my portal
-        </Link>
+        {timesOpen ? (
+          <>
+            <Button asChild variant="cta" size="lg" className="mt-10 h-12 rounded-xl px-8">
+              <Link href="/portal/interview">
+                {profileOutro.button}
+                <ArrowRight className="transition-transform duration-300 group-hover/button:translate-x-0.5" />
+              </Link>
+            </Button>
+            <Link href="/portal" className="mt-4 text-[14px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+              {profileOutro.portal}
+            </Link>
+          </>
+        ) : (
+          <>
+            <Button asChild variant="cta" size="lg" className="mt-10 h-12 rounded-xl px-8">
+              <Link href="/portal">
+                {profileOutro.portal}
+                <ArrowRight className="transition-transform duration-300 group-hover/button:translate-x-0.5" />
+              </Link>
+            </Button>
+          </>
+        )}
       </motion.div>
     );
   }
