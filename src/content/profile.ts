@@ -19,10 +19,10 @@ export type ProfileQuestion = { field: string; title: string; hint?: string };
 export const profileQuestions: readonly ProfileQuestion[] = [
   { field: "location", title: "Where could you work this summer?" },
   { field: "workAuth", title: "Can you work in the US without sponsorship?" },
-  { field: "place", title: "Where do you sit?", hint: "Would you rather work with people or heads-down? Make new things or keep them running? Place yourself between the extremes." },
+  { field: "place", title: "Where do you sit?", hint: "This one matters most: it decides where we place you." },
   { field: "skills", title: "What are you most fluent in?", hint: "Pick your strongest. Up to three in each, and add your own." },
   { field: "interest", title: "What's your top 1% interest?", hint: "The thing you know more about than almost anyone around you." },
-  { field: "environment", title: "How do you like to work?", hint: "Go with your gut." },
+  { field: "environment", title: "How do you like to work?" },
   { field: "companySize", title: "What size of company?" },
 ];
 
@@ -135,6 +135,26 @@ export const gridAxes = {
   top: "Making new things",
   bottom: "Keeping things running",
 };
+
+/** What each end of the two lines means, said under the grid. */
+export const gridAxisNotes = [
+  {
+    key: "across",
+    heading: "Left to right",
+    ends: [
+      { label: gridAxes.left, means: "you'd rather spend the day talking to customers, users or a team." },
+      { label: gridAxes.right, means: "you'd rather have long stretches alone on one problem." },
+    ],
+  },
+  {
+    key: "up",
+    heading: "Top to bottom",
+    ends: [
+      { label: gridAxes.top, means: "you'd rather start from a blank page." },
+      { label: gridAxes.bottom, means: "you'd rather make what already exists work well." },
+    ],
+  },
+] as const;
 
 /** Which skill group sits in each corner of the grid. */
 export const gridCorners: { side: Side; corner: "tl" | "tr" | "bl" | "br" }[] = [

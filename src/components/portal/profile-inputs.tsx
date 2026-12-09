@@ -5,17 +5,13 @@ import * as React from "react";
 import { ChipGroup } from "@/components/apply/chip-group";
 import { EnvironmentPicker } from "@/components/portal/environment-picker";
 import { InterestDigger } from "@/components/profile/interest-digger";
+import { SizeSlider } from "@/components/profile/size-slider";
 import { SkillPicker } from "@/components/profile/skill-picker";
 import { SkillsGrid } from "@/components/profile/skills-grid";
-import { companySizeOptions, locationOptions, workAuthOptions } from "@/content/profile";
+import { locationOptions, workAuthOptions } from "@/content/profile";
 import type { ProfileField, StudentProfile } from "@/lib/profile";
 
 const INPUT_ID = "answer";
-
-/** One option that stands alone: picking it clears the rest, picking another clears it. */
-function standalone(only: string, set: (v: string[]) => void) {
-  return (v: string[]) => set(v.at(-1) === only ? [only] : v.filter((x) => x !== only));
-}
 
 /** Wider card for the questions that need room. */
 export function profileFieldIsWide(field: ProfileField) {
@@ -56,11 +52,15 @@ export function ProfileInput({
       return <ChipGroup {...chips} single options={workAuthOptions} value={data.workAuth} onChange={(v) => set("workAuth", v)} />;
     case "companySize":
       return (
-        <ChipGroup
-          {...chips}
-          options={companySizeOptions}
+        <SizeSlider
           value={data.companySize}
-          onChange={standalone("No preference", (v) => set("companySize", v))}
+          people={data.companyPeople}
+          onChange={(size, people) => {
+            set("companySize", size);
+            set("companyPeople", people);
+          }}
+          describedBy={describedBy}
+          invalid={invalid}
         />
       );
     case "place":

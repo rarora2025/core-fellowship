@@ -8,7 +8,7 @@ import { ArrowLeft, ArrowRight, Loader2, Plus, TrendingUp, X } from "lucide-reac
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ResumeUpload } from "@/components/apply/resume-upload";
-import { LinkedInFinder } from "@/components/apply/linkedin-finder";
+import { findProfiles, LinkedInFinder } from "@/components/apply/linkedin-finder";
 import { MajorPicker, resolveMajor } from "@/components/apply/text-pickers";
 import { WheelPicker } from "@/components/apply/wheel-picker";
 import { CoreBulb } from "@/components/brand/core-bulb";
@@ -238,6 +238,8 @@ export function StudentApplicationForm({ initialEmail = "", initialName = "" }: 
     if (field === "major") {
       value = { ...current, major: resolveMajor(current.major) };
       setData(value);
+      // Look them up now, so the LinkedIn question has its answer waiting.
+      if (value.name.trim()) void findProfiles(value.name, value.gradYear, value.major).catch(() => {});
     }
     if (field === "links") {
       value = { ...current, links: current.links.map(normalizeLink).filter(Boolean) };
@@ -631,7 +633,7 @@ function ReferralRow({
               inputMode="email"
               autoCapitalize="none"
               autoComplete="off"
-              placeholder="uni@columbia.edu or @barnard.edu"
+              placeholder="uni@columbia.edu"
               value={value.email}
               aria-invalid={check?.state === "bad" || undefined}
               onChange={(e) => onChange({ email: e.target.value })}
@@ -691,7 +693,7 @@ function ReferralRow({
                 </>
               ) : (
                 <span className="text-destructive">
-                  {isSelf ? "That's you. Add someone else." : "Use their Columbia or Barnard email."}
+                  {isSelf ? "That's you. Add someone else." : "Use their Columbia email."}
                 </span>
               )}
             </span>

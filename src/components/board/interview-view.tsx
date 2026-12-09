@@ -1,5 +1,6 @@
 "use client";
 
+import { companySizeSaid } from "@/lib/company-size";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ExternalLink, FileText } from "lucide-react";
 
@@ -112,7 +113,7 @@ export function InterviewView({
           </Section>
           <Section title="How they like to work">
             <Row label="Style" values={envWords(p)} />
-            <Row label="Company size" values={p.companySize.map((c) => (c === "No preference" ? "Any size" : c))} />
+            <Row label="Company size" values={companySizeSaid(p)} />
           </Section>
           <Section title="Logistics">
             <Row label="Where" values={p.location} />

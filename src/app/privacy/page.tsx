@@ -55,7 +55,8 @@ export default function PrivacyPage() {
           <li className={li}>Supabase, where applications and resumes are stored, and Vercel, which hosts the site.</li>
           <li className={li}>
             Anthropic&apos;s Claude, an AI. The words of your top 1% interest are sent to it so it can ask you a follow-up, without your name or email.
-            Interviewers&apos; notes are sent to it to help summarise the conversation.
+            Your name, school, class year and major are sent to it to look up your LinkedIn profile, without your email. Interviewers&apos; notes are
+            sent to it to help summarise the conversation.
           </li>
         </ul>
 

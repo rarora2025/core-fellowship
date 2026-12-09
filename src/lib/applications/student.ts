@@ -119,7 +119,7 @@ function checkField(field: StudentField, a: StudentApplication): string | undefi
       const bad = filled.findIndex((r) => !r.name.trim() || !EMAIL.test(r.email.trim()));
       if (bad >= 0) return `Add a name and a valid email for person ${bad + 1}.`;
       const outside = filled.findIndex((r) => !isSchoolEmail(r.email));
-      if (outside >= 0) return `Use a Columbia or Barnard email for person ${outside + 1}.`;
+      if (outside >= 0) return `Use a Columbia email for person ${outside + 1}.`;
       const emails = filled.map((r) => r.email.trim().toLowerCase());
       if (emails.includes(a.email.trim().toLowerCase())) return "That's your own email. Add someone else.";
       if (new Set(emails).size !== emails.length) return "Each person needs a different email.";

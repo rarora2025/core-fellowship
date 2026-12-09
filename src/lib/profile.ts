@@ -15,6 +15,7 @@ import {
   workAuthOptions,
   type Side,
 } from "@/content/profile";
+import { cleanPeople } from "@/lib/company-size";
 import { clamp, diamondFrom, type Diamond, type Point } from "@/lib/archetype";
 
 export type EnvironmentChoice = "left" | "either" | "right";
@@ -25,6 +26,8 @@ export type StudentProfile = {
   /** One answer, kept as a list like the other chip answers. */
   workAuth: string[];
   companySize: string[];
+  /** Where they dragged to on the company-size scale, in people (see src/lib/company-size.ts). */
+  companyPeople?: number;
   /** Where they placed themselves on the skills grid. */
   place: Point | null;
   /** Their strongest skills, by side of the grid (their own additions included). */
@@ -110,10 +113,13 @@ export function sanitizeProfile(input: unknown, keepFirst = false): StudentProfi
   const place = point(p.place);
   const interest = strings(p.interest, interestLimits.steps, interestLimits.length);
   const stored = p.firstDiamond as Diamond | null | undefined;
+  const companySize = strings(p.companySize, 4).filter((a) => companySizeOptions.includes(a));
+  const people = companySize.length && !companySize.includes("No preference") ? cleanPeople(p.companyPeople) : null;
   return {
     location: strings(p.location, 3).filter((a) => locationOptions.includes(a)),
     workAuth: strings(p.workAuth, 1).filter((a) => workAuthOptions.includes(a)),
-    companySize: strings(p.companySize, 4).filter((a) => companySizeOptions.includes(a)),
+    companySize,
+    ...(people ? { companyPeople: people } : {}),
     place,
     skills,
     interest,
@@ -148,7 +154,7 @@ export function checkProfileField(field: ProfileField, p: StudentProfile): strin
     case "workAuth":
       return p.workAuth.length ? undefined : "Pick one.";
     case "companySize":
-      return p.companySize.length ? undefined : "Pick at least one, or “No preference”.";
+      return p.companySize.length ? undefined : "Drag to a size, or pick “No preference”.";
     case "place":
       return p.place ? undefined : "Tap or drag to put your dot somewhere on the grid.";
     case "skills":

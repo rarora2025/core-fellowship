@@ -20,7 +20,7 @@ export function StartCard() {
     <div className={card}>
       <div className="px-3 pb-2 pt-4 text-center sm:px-4">
         <p className="text-[15px] font-medium">Start your application</p>
-        <p className="mt-1 text-[13.5px] text-muted-foreground">Use your Columbia or Barnard account.</p>
+        <p className="mt-1 text-[13.5px] text-muted-foreground">Use your Barnard/Columbia email.</p>
         <GoogleButton className="mt-4" />
         <div className="flex items-center gap-3 text-[12.5px] text-subtle-foreground" aria-hidden="true">
           <span className="h-px flex-1 bg-border" />

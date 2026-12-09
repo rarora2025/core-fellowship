@@ -2,9 +2,10 @@
 
 import * as React from "react";
 import { motion, useReducedMotion } from "framer-motion";
+import { MoveHorizontal, MoveVertical } from "lucide-react";
 
 import { easeOutSoft } from "@/components/motion/easing";
-import { gridAxes, gridCorners, sides } from "@/content/profile";
+import { gridAxes, gridAxisNotes, gridCorners, sides } from "@/content/profile";
 import { clamp, type Point } from "@/lib/archetype";
 import { cn } from "@/lib/utils";
 
@@ -152,6 +153,26 @@ export function SkillsGrid({
           )}
         </div>
       </div>
+
+      {/* What the two lines mean */}
+      <dl className="grid w-full max-w-[440px] gap-3 px-1 text-left sm:grid-cols-2 sm:gap-4">
+        {gridAxisNotes.map((axis) => {
+          const Icon = axis.key === "across" ? MoveHorizontal : MoveVertical;
+          return (
+            <div key={axis.key} className="rounded-2xl bg-muted/60 px-3.5 py-3">
+              <dt className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-brand-deep">
+                <Icon className="size-3.5" aria-hidden="true" />
+                {axis.heading}
+              </dt>
+              {axis.ends.map((end) => (
+                <dd key={end.label} className="mt-1.5 text-[13.5px] leading-snug text-muted-foreground">
+                  <span className="font-medium text-foreground">{end.label}:</span> {end.means}
+                </dd>
+              ))}
+            </div>
+          );
+        })}
+      </dl>
     </div>
   );
 }

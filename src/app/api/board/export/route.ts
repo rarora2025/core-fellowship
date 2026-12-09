@@ -1,3 +1,4 @@
+import { companySizeSaid } from "@/lib/company-size";
 import { environmentPairs, interestDepth } from "@/content/profile";
 import { archetypes } from "@/lib/archetype";
 import { decisions, diamondFromShape, fellowsReferredBy } from "@/lib/interview-notes";
@@ -39,7 +40,7 @@ export async function GET() {
       })
       .filter(Boolean)
       .join("; "),
-    p.profile.companySize.join("; "), p.linkedin, p.links.join(" "),
+    companySizeSaid(p.profile).join("; "), p.linkedin, p.links.join(" "),
     p.referrals.map((r) => (r.name ? `${r.name} <${r.email}>` : r.email)).join("; "),
     people
       .filter((o) => o.id !== p.id && o.referrals.some((r) => r.email.trim().toLowerCase() === p.email.trim().toLowerCase()))

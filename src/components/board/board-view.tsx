@@ -12,6 +12,7 @@ import { easeOutSoft } from "@/components/motion/easing";
 import { portalCard } from "@/components/portal/ui";
 import { environmentPairs, interestDepth, sideOrder, sides } from "@/content/profile";
 import { archetypes } from "@/lib/archetype";
+import { companySizeSaid } from "@/lib/company-size";
 import { dayParts, formatDay, formatRange, formatShortDay, formatTime, placeOf } from "@/lib/interviews";
 import { ArchetypeBlock, InterviewSection, SavingPill, useNotes } from "@/components/board/interview-notes-ui";
 import { fellowsReferredBy, hasNotes, type InterviewNotes } from "@/lib/interview-notes";
@@ -515,7 +516,7 @@ function Person({
             </Section>
             <Section title="How they like to work">
               <Row label="Style" values={envWords(p)} />
-              <Row label="Company size" values={p.companySize.map((c) => (c === "No preference" ? "Any size" : c))} />
+              <Row label="Company size" values={companySizeSaid(p)} />
             </Section>
             <Section title="Logistics">
               <Row label="Where" values={p.location} />
