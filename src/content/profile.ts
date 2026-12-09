@@ -20,8 +20,8 @@ export const profileQuestions: readonly ProfileQuestion[] = [
   { field: "location", title: "Where could you work this summer?" },
   { field: "workAuth", title: "Can you work in the US without sponsorship?" },
   { field: "place", title: "Where do you sit?", hint: "This one is *really* important." },
-  { field: "skills", title: "What are you most fluent in?", hint: "Pick your strongest. Up to three in each, and add your own." },
-  { field: "interest", title: "What's your top 1% interest?", hint: "The thing you know more about than almost anyone around you." },
+  { field: "skills", title: "What are you most fluent in?", hint: "Pick your strongest three + a couple extra if you *really* want." },
+  { field: "interest", title: "What's your top 1% interest?", hint: "The thing you know more about than everyone around you." },
   { field: "environment", title: "How do you like to work?" },
   { field: "companySize", title: "What size of company?" },
 ];
@@ -38,14 +38,13 @@ export const companySizeOptions = ["Tiny (under 10)", "Growing (10–50)", "Bigg
 /** Shown once, just before the profile questions. */
 export const profileIntro = {
   title: "Now the fun part.",
-  hint: "Put yourself on the map, pick what you're strongest at, and tell us what you're obsessed with. Takes two minutes.",
+  hint: "We want to figure out what you're obsessed with.",
   button: "Let's go",
 };
 
 /** Shown after the application is in, on the way to booking. */
 export const profileOutro = {
   title: "That's the outline.",
-  hint: "We'll fill in the rest when we talk.",
   button: "Pick a time",
 };
 

@@ -283,7 +283,6 @@ export function StudentApplicationForm({ initialEmail = "", initialName = "" }: 
         <h1 className="font-display text-[clamp(2rem,1.5rem+1.8vw,2.8rem)] font-bold leading-[1.1] tracking-[-0.03em]">
           {profileOutro.title}
         </h1>
-        <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-muted-foreground">{profileOutro.hint}</p>
         <Button asChild variant="cta" size="lg" className="mt-10 h-12 rounded-xl px-8">
           <Link href="/portal/interview">
             {profileOutro.button}
