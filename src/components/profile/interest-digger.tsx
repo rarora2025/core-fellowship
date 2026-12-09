@@ -4,6 +4,7 @@ import * as React from "react";
 import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from "framer-motion";
 import { Check, CornerDownRight, Lock, X } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { easeOutSoft } from "@/components/motion/easing";
 import { DEEP_CUT, TOP_LEVEL, interestDepth, interestLimits } from "@/content/profile";
@@ -18,9 +19,22 @@ type Help = { fits: boolean; note: string; question: string; suggestions: string
  * and again, played a little like a game. After each step the AI judges how
  * niche the whole thing is (the word rolls over and the meter fills), says
  * when a step doesn't really narrow the one before, and asks a real next
- * question with a few real suggestions. Continue unlocks at Deep cut; One of
- * one is optional. Without the AI, each step counts as one level.
+ * question with a few real suggestions. Without the AI, each step counts as
+ * one level.
+ *
+ * The question has its own buttons, so nobody takes "Continue" for "keep what
+ * I typed": until Deep cut there is one, Go deeper, which adds what is typed.
+ * At Deep cut it splits in two, one to go on for One of one and one to
+ * continue. Once there is nothing deeper to go, only Continue is left.
  */
+export type InterestFooter = {
+  /** What the form's own button would say here ("Continue", "Save"). */
+  label: React.ReactNode;
+  busy?: boolean;
+  /** The form's error line, kept above the buttons. */
+  error?: React.ReactNode;
+};
+
 export function InterestDigger({
   value,
   level,
@@ -30,6 +44,7 @@ export function InterestDigger({
   onTitle,
   describedBy,
   invalid,
+  footer,
 }: {
   value: string[];
   level: number;
@@ -41,6 +56,8 @@ export function InterestDigger({
   onTitle: (title: string) => void;
   describedBy?: string;
   invalid?: boolean;
+  /** The form's Continue button, drawn here beside Go deeper. Without it the form keeps its own button. */
+  footer?: InterestFooter;
 }) {
   const reduce = !!useReducedMotion();
   const [draft, setDraft] = React.useState("");
@@ -133,9 +150,9 @@ export function InterestDigger({
   const status = top
     ? "As niche as it gets."
     : level >= DEEP_CUT
-      ? `Unlocked. Continue, or go one more for ${interestDepth[TOP_LEVEL]}.`
+      ? `Deep enough. Continue, or go one more for ${interestDepth[TOP_LEVEL]}.`
       : canMoveOn
-        ? "Unlocked. You can continue."
+        ? "Deep enough. You can continue."
         : "Not niche enough yet. Go deeper.";
 
   return (
@@ -341,14 +358,94 @@ export function InterestDigger({
               placeholder={value.length ? "Or type it yourself" : "e.g. NFL, sneakers, Formula 1, chess openings"}
               className="h-11"
             />
-            <button
-              type="button"
-              onClick={() => add(draft)}
-              disabled={!draft.trim()}
-              className="inline-flex h-11 shrink-0 items-center rounded-xl border border-input px-4 text-[14px] font-medium transition-colors hover:bg-muted disabled:opacity-40"
-            >
-              {value.length ? "Go deeper" : "Add"}
-            </button>
+            {!footer && (
+              <button
+                type="button"
+                onClick={() => add(draft)}
+                disabled={!draft.trim()}
+                className="inline-flex h-11 shrink-0 items-center rounded-xl border border-input px-4 text-[14px] font-medium transition-colors hover:bg-muted disabled:opacity-40"
+              >
+                {value.length ? "Go deeper" : "Add"}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {footer && (
+        <div>
+          {footer.error}
+          {/* One button until Deep cut; then it splits: go on for One of one, or continue. */}
+          <div className="mt-1 flex">
+            <AnimatePresence initial={false}>
+              {!done && (
+                <motion.div
+                  key="deeper"
+                  layout={!reduce}
+                  initial={reduce ? false : { flexGrow: 0, opacity: 0 }}
+                  animate={{ flexGrow: 1, opacity: 1 }}
+                  exit={reduce ? { opacity: 0 } : { flexGrow: 0, opacity: 0 }}
+                  transition={{ duration: 0.45, ease: easeOutSoft }}
+                  className="min-w-0 basis-0 overflow-hidden"
+                >
+                  <Button
+                    type="button"
+                    size="lg"
+                    variant={canMoveOn && !draft.trim() ? "outline" : "cta"}
+                    onClick={() => (draft.trim() ? add(draft) : inputRef.current?.focus())}
+                    disabled={footer.busy}
+                    className={cn("h-12 w-full rounded-xl px-3", canMoveOn && "text-[14px] sm:text-[15px]")}
+                  >
+                    {canMoveOn ? (
+                      // "Go for One of one", with the logo's highlighter behind each "one".
+                      <span>
+                        Go for{" "}
+                        {interestDepth[TOP_LEVEL].split(/(\bone\b)/i).map((part, i) =>
+                          i % 2 ? (
+                            <span key={i} className="relative isolate">
+                              <span
+                                aria-hidden="true"
+                                className={cn(
+                                  "absolute -inset-x-[0.16em] bottom-[0.02em] top-[0.3em] -z-10 -rotate-[1.5deg] rounded-[0.2em] transition-colors duration-300",
+                                  draft.trim() ? "bg-white/30" : "bg-[var(--marker)] opacity-80"
+                                )}
+                              />
+                              {part}
+                            </span>
+                          ) : (
+                            <React.Fragment key={i}>{part}</React.Fragment>
+                          )
+                        )}
+                      </span>
+                    ) : (
+                      "Go deeper"
+                    )}
+                    {!canMoveOn && <CornerDownRight className="size-4" aria-hidden="true" />}
+                  </Button>
+                </motion.div>
+              )}
+              {canMoveOn && (
+                <motion.div
+                  key="continue"
+                  layout={!reduce}
+                  initial={reduce ? false : { flexGrow: 0, opacity: 0, marginLeft: 0 }}
+                  animate={{ flexGrow: 1, opacity: 1, marginLeft: done ? 0 : 8 }}
+                  exit={reduce ? { opacity: 0 } : { flexGrow: 0, opacity: 0, marginLeft: 0 }}
+                  transition={{ duration: 0.45, ease: easeOutSoft }}
+                  className="min-w-0 basis-0 overflow-hidden"
+                >
+                  <Button
+                    type="submit"
+                    size="lg"
+                    variant={!done && draft.trim() ? "outline" : "cta"}
+                    disabled={footer.busy}
+                    className="h-12 w-full rounded-xl px-3"
+                  >
+                    {footer.label}
+                  </Button>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
       )}

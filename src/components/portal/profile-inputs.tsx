@@ -4,7 +4,7 @@ import * as React from "react";
 
 import { ChipGroup } from "@/components/apply/chip-group";
 import { EnvironmentPicker } from "@/components/portal/environment-picker";
-import { InterestDigger } from "@/components/profile/interest-digger";
+import { InterestDigger, type InterestFooter } from "@/components/profile/interest-digger";
 import { SizeSlider } from "@/components/profile/size-slider";
 import { SkillPicker } from "@/components/profile/skill-picker";
 import { SkillsGrid } from "@/components/profile/skills-grid";
@@ -25,6 +25,11 @@ export function profileFieldSkippable(field: ProfileField, p: StudentProfile) {
   return false;
 }
 
+/** True when the question draws its own buttons (given a `footer`), so the form leaves its button and error line out. */
+export function profileFieldHasFooter(field: ProfileField) {
+  return field === "interest";
+}
+
 /**
  * The control for one profile question. Used by the application (where
  * the profile is asked inline) and by the portal's editor.
@@ -36,6 +41,7 @@ export function ProfileInput({
   onError,
   describedBy,
   invalid,
+  footer,
 }: {
   field: ProfileField;
   data: StudentProfile;
@@ -43,6 +49,8 @@ export function ProfileInput({
   onError: (msg: string) => void;
   describedBy?: string;
   invalid?: boolean;
+  /** The form's button and error line, for a question that draws them itself (`profileFieldHasFooter`). */
+  footer?: InterestFooter;
 }) {
   const chips = { id: INPUT_ID, labelledBy: "question", describedBy, invalid };
   switch (field) {
@@ -87,6 +95,7 @@ export function ProfileInput({
           onTitle={(t) => set("interestTitle", t)}
           describedBy={describedBy}
           invalid={invalid}
+          footer={footer}
         />
       );
     case "environment":
