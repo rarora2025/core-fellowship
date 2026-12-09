@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { ArrowRight, ChevronDown, ExternalLink, FileText, Search, Star, X, Zap } from "lucide-react";
@@ -230,51 +231,130 @@ export function referrersOf(a: Applicant, everyone: Applicant[]) {
     .map((o) => o.name || o.email);
 }
 
-/** One icon with its count to the left; with nothing to count it is an empty outline, or left out. */
+/**
+ * One icon with its count to the left; with nothing to count it is an empty
+ * outline, or left out. Pressing it lists the people behind the number.
+ */
 function CountMark({
-  count,
-  said,
+  names,
+  heading,
+  none,
   icon: Icon,
   tone,
   cutout,
   className,
 }: {
-  count: number;
-  said: string;
+  names: string[];
+  /** Said above the names. */
+  heading: string;
+  /** Said when there are no names. */
+  none: string;
   icon: typeof Star;
   tone: string;
   cutout?: boolean;
   className?: string;
 }) {
+  const [at, setAt] = React.useState<{ top: number; left: number } | null>(null);
+  const button = React.useRef<HTMLButtonElement>(null);
+  const list = React.useRef<HTMLDivElement>(null);
+  const count = names.length;
+
+  React.useEffect(() => {
+    if (!at) return;
+    const close = () => setAt(null);
+    const inside = (t: EventTarget | null) =>
+      t instanceof Node && (!!button.current?.contains(t) || !!list.current?.contains(t));
+    const away = (e: PointerEvent) => !inside(e.target) && close();
+    const moved = (e: Event) => !inside(e.target) && close();
+    // Caught first, so Escape closes the list and not the applicant behind it.
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      close();
+    };
+    document.addEventListener("pointerdown", away);
+    window.addEventListener("keydown", key, true);
+    window.addEventListener("resize", close);
+    window.addEventListener("scroll", moved, true);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      window.removeEventListener("keydown", key, true);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("scroll", moved, true);
+    };
+  }, [at]);
+
   if (!count && !cutout) return null;
+  const said = count ? `${heading}: ${names.join(", ")}` : none;
   return (
-    <span
-      className={cn("inline-flex shrink-0 items-center gap-0.5 align-middle", count ? tone : "text-brand/40", className)}
-      title={said}
-    >
-      <span className="sr-only">{said}</span>
-      {count > 0 && (
-        <span className="text-[0.8em] font-semibold tabular-nums leading-none" aria-hidden="true">
-          {count}
-        </span>
-      )}
-      <Icon className={cn("size-[0.9em]", count ? "fill-current" : "fill-none stroke-[1.75]")} aria-hidden="true" />
-    </span>
+    <>
+      <button
+        ref={button}
+        type="button"
+        aria-expanded={!!at}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (at) return setAt(null);
+          const r = e.currentTarget.getBoundingClientRect();
+          setAt({ top: r.bottom + 8, left: Math.max(12, Math.min(r.left, window.innerWidth - 272)) });
+        }}
+        className={cn(
+          "-my-1.5 inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-md py-1.5 align-middle outline-none transition-opacity hover:opacity-70 focus-visible:ring-[3px] focus-visible:ring-ring/50",
+          count ? tone : "text-brand/40",
+          className
+        )}
+      >
+        <span className="sr-only">{said}</span>
+        {count > 0 && (
+          <span className="text-[0.8em] font-semibold tabular-nums leading-none" aria-hidden="true">
+            {count}
+          </span>
+        )}
+        <Icon className={cn("size-[0.9em]", count ? "fill-current" : "fill-none stroke-[1.75]")} aria-hidden="true" />
+      </button>
+      {at &&
+        createPortal(
+          <div
+            ref={list}
+            role="dialog"
+            aria-label={heading}
+            style={at}
+            onClick={(e) => e.stopPropagation()}
+            className="fixed z-[60] w-max max-w-[260px] rounded-xl border border-border bg-card px-3.5 py-3 text-left text-[13.5px] leading-snug text-foreground"
+          >
+            {count ? (
+              <>
+                <p className={quiet}>{heading}</p>
+                <ul className="mt-1.5 grid gap-1">
+                  {names.map((n, i) => (
+                    <li key={i} className="font-medium">
+                      {n}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p className="text-muted-foreground">{none}</p>
+            )}
+          </div>,
+          document.body
+        )}
+    </>
   );
 }
 
-/** A star with how many people referred them. */
-export function ReferralStars({ count, className, cutout }: { count: number; className?: string; cutout?: boolean }) {
-  const said = count ? `Referred by ${count} ${count === 1 ? "person" : "people"}` : "No one has referred them yet";
-  return <CountMark count={count} said={said} icon={Star} tone="text-brand-deep" cutout={cutout} className={className} />;
+/** A star with how many people referred them; pressing it says who. */
+export function ReferralStars({ names, className, cutout }: { names: string[]; className?: string; cutout?: boolean }) {
+  return (
+    <CountMark names={names} heading="Referred by" none="No one has referred them yet." icon={Star} tone="text-brand-deep" cutout={cutout} className={className} />
+  );
 }
 
-/** A bolt with how many Fellows they referred: the boost applicants are promised. */
+/** A bolt with how many Fellows they referred, the boost applicants are promised; pressing it says who. */
 export function BoostBolts({ fellows, className, cutout }: { fellows: string[]; className?: string; cutout?: boolean }) {
-  const said = fellows.length
-    ? `Boost: referred ${fellows.join(", ")}, now ${fellows.length === 1 ? "a Fellow" : "Fellows"}`
-    : "No boost yet: nobody they referred is a Fellow";
-  return <CountMark count={fellows.length} said={said} icon={Zap} tone="text-columbia-ink" cutout={cutout} className={className} />;
+  return (
+    <CountMark names={fellows} heading="Referred, now Fellows" none="Nobody they referred is a Fellow yet." icon={Zap} tone="text-columbia-ink" cutout={cutout} className={className} />
+  );
 }
 
 function Person({
@@ -344,7 +424,7 @@ function Person({
               <Avatar name={a.name || a.email} size="lg" />
               <div className="min-w-0">
                 <h2 className="font-display text-[22px] font-bold leading-tight tracking-[-0.02em]">
-                  <ReferralStars count={referredBy.length} className="mr-2 text-[16px] text-white" />
+                  <ReferralStars names={referredBy} className="mr-2 text-[16px] text-white" />
                   <BoostBolts fellows={boosts} className="mr-2 text-[16px] text-white" />
                   {a.name || a.email}
                 </h2>
@@ -684,7 +764,7 @@ export function BoardView({
                   <li key={a.id} className="relative">
                     {/* Stars and bolts sit outside the table, to the left of the row */}
                     <span className="absolute right-full top-1/2 mr-3.5 flex -translate-y-1/2 flex-col items-end gap-1.5 sm:flex-row sm:items-center sm:gap-1">
-                      <ReferralStars count={referrersOf(a, applicants).length} cutout className="w-[30px] justify-end text-[16px]" />
+                      <ReferralStars names={referrersOf(a, applicants)} cutout className="w-[30px] justify-end text-[16px]" />
                       <BoostBolts fellows={boostsOf(a)} cutout className="w-[30px] justify-end text-[16px]" />
                     </span>
                     <button
