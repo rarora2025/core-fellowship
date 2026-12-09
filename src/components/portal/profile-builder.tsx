@@ -7,7 +7,7 @@ import { AnimatePresence, motion, useReducedMotion, type Variants } from "framer
 import { ArrowLeft, ArrowRight, Loader2, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { ProfileInput, profileFieldIsWide, profileFieldSkippable } from "@/components/portal/profile-inputs";
+import { ProfileInput, profileFieldHasFooter, profileFieldIsWide, profileFieldSkippable } from "@/components/portal/profile-inputs";
 import { easeOutSoft } from "@/components/motion/easing";
 import { portalCard } from "@/components/portal/ui";
 import { environmentPairs, profileQuestions } from "@/content/profile";
@@ -139,6 +139,28 @@ export function ProfileBuilder({
 
   const describedBy = error ? `${INPUT_ID}-error` : question.hint ? `${INPUT_ID}-hint` : undefined;
   const wide = profileFieldIsWide(field);
+  // The interest question draws its own buttons (Go deeper, then Continue beside it).
+  const ownFooter = profileFieldHasFooter(field);
+  const errorLine = (
+    <p id={`${INPUT_ID}-error`} role="alert" className="min-h-5 px-1 pt-1.5 text-[13px] text-destructive">
+      {error}
+    </p>
+  );
+  const buttonLabel = saving ? (
+    <>
+      <Loader2 className="animate-spin" />
+      Saving
+    </>
+  ) : fromReview ? (
+    "Save"
+  ) : isLast ? (
+    "Finish profile"
+  ) : (
+    <>
+      {profileFieldSkippable(field, data) ? "Skip" : "Continue"}
+      <ArrowRight className="transition-transform duration-300 group-hover/button:translate-x-0.5" />
+    </>
+  );
 
   return (
     <div className="w-full">
@@ -223,29 +245,17 @@ export function ProfileBuilder({
                 onError={setError}
                 describedBy={describedBy}
                 invalid={!!error}
+                footer={ownFooter ? { label: buttonLabel, busy: saving, error: errorLine } : undefined}
               />
 
-              <p id={`${INPUT_ID}-error`} role="alert" className="min-h-5 px-1 pt-1.5 text-[13px] text-destructive">
-                {error}
-              </p>
-
-              <Button type="submit" size="lg" variant="cta" className="mt-1 h-12 w-full rounded-xl" disabled={saving}>
-                {saving ? (
-                  <>
-                    <Loader2 className="animate-spin" />
-                    Saving
-                  </>
-                ) : fromReview ? (
-                  "Save"
-                ) : isLast ? (
-                  "Finish profile"
-                ) : (
-                  <>
-                    {profileFieldSkippable(field, data) ? "Skip" : "Continue"}
-                    <ArrowRight className="transition-transform duration-300 group-hover/button:translate-x-0.5" />
-                  </>
-                )}
-              </Button>
+              {!ownFooter && (
+                <>
+                  {errorLine}
+                  <Button type="submit" size="lg" variant="cta" className="mt-1 h-12 w-full rounded-xl" disabled={saving}>
+                    {buttonLabel}
+                  </Button>
+                </>
+              )}
             </div>
           </motion.div>
         </motion.form>

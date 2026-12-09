@@ -12,7 +12,7 @@ import { findProfiles, LinkedInFinder } from "@/components/apply/linkedin-finder
 import { MajorPicker, resolveMajor } from "@/components/apply/text-pickers";
 import { WheelPicker } from "@/components/apply/wheel-picker";
 import { CoreBulb } from "@/components/brand/core-bulb";
-import { ProfileInput, profileFieldIsWide, profileFieldSkippable } from "@/components/portal/profile-inputs";
+import { ProfileInput, profileFieldHasFooter, profileFieldIsWide, profileFieldSkippable } from "@/components/portal/profile-inputs";
 import { easeOutSoft } from "@/components/motion/easing";
 import {
   gradYears,
@@ -323,6 +323,8 @@ export function StudentApplicationForm({
   const textField = field === "name" || field === "email";
   const wide = field === "referrals" || (profileField !== null && profileFieldIsWide(profileField));
 
+  // The interest question draws its own buttons (Go deeper, then Continue beside it).
+  const ownFooter = !!profileField && profileFieldHasFooter(profileField);
   const errorLine = (
     <p id={`${INPUT_ID}-error`} role="alert" className="min-h-5 px-1 pt-1.5 text-[13px] text-destructive">
       {error ?? (status === "failed" ? "That didn't go through. Your answers are still here, so try again." : null)}
@@ -503,20 +505,25 @@ export function StudentApplicationForm({
                   onError={setError}
                   describedBy={describedBy}
                   invalid={!!error}
+                  footer={ownFooter ? { label: buttonLabel, busy: status === "sending", error: errorLine } : undefined}
                 />
               )}
 
-              {errorLine}
+              {!ownFooter && (
+                <>
+                  {errorLine}
 
-              <Button
-                type="submit"
-                size="lg"
-                variant="cta"
-                className="mt-1 h-12 w-full rounded-xl"
-                disabled={status === "sending"}
-              >
-                {buttonLabel}
-              </Button>
+                  <Button
+                    type="submit"
+                    size="lg"
+                    variant="cta"
+                    className="mt-1 h-12 w-full rounded-xl"
+                    disabled={status === "sending"}
+                  >
+                    {buttonLabel}
+                  </Button>
+                </>
+              )}
             </div>
           </motion.div>
           )}
