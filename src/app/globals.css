@@ -171,3 +171,12 @@
     background-position: 200% 0;
   }
 }
+
+/* Phones and tablets: a text box under 16px makes iOS zoom in when it is tapped. */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}

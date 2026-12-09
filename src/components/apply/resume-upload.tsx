@@ -8,6 +8,7 @@ import { resumeRules } from "@/content/student-application";
 import type { ResumeMeta } from "@/lib/applications/student";
 import { looksLikePdf } from "@/lib/pdf";
 import { cn } from "@/lib/utils";
+import { isTouch } from "@/lib/touch";
 
 const THUMB_KEY = "core:resume-thumb";
 const THUMB_WIDTH = 240;
@@ -177,7 +178,7 @@ export function ResumeUpload({
             key="empty"
             id={id}
             type="button"
-            autoFocus
+            autoFocus={!isTouch()}
             aria-labelledby="question"
             aria-describedby={describedBy}
             onClick={() => inputRef.current?.click()}

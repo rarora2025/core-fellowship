@@ -9,6 +9,7 @@ import { easeOutSoft } from "@/components/motion/easing";
 import { DEEP_CUT, TOP_LEVEL, interestDepth, interestLimits } from "@/content/profile";
 import { levelByCount, mayMoveOn } from "@/lib/profile";
 import { cn } from "@/lib/utils";
+import { isTouch } from "@/lib/touch";
 
 type Help = { fits: boolean; note: string; question: string; suggestions: string[] };
 
@@ -323,7 +324,7 @@ export function InterestDigger({
             <Input
               ref={inputRef}
               id="answer"
-              autoFocus
+              autoFocus={!isTouch()}
               aria-label={question || "Your top 1% interest"}
               aria-describedby={describedBy}
               aria-invalid={invalid || undefined}

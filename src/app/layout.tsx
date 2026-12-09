@@ -51,10 +51,11 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning className={`${sans.variable} ${serif.variable} ${display.variable} ${hand.variable}`}>
       <head>
-        {/* Set the theme before paint so there's no flash. */}
+        {/* Set the theme before paint so there's no flash. On an iPhone or iPad, also stop the page
+            zooming in when a text box is tapped (pinching to zoom still works there). */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}`,
+            __html: `try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}try{if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)){var z=function(){var m=document.querySelector('meta[name="viewport"]');if(m&&m.content.indexOf("maximum-scale")<0)m.content+=", maximum-scale=1"};z();document.addEventListener("DOMContentLoaded",z)}}catch(e){}`,
           }}
         />
       </head>
